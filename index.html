@@ -2290,7 +2290,7 @@ body.viewer [data-edit]{display:none!important}
 
 <!-- MODAL SALES ORDER -->
 <div class="modal hidden" id="so-modal" onclick="if (event.target === this) closeSO()">
-  <div class="modal-box" style="max-width:480px">
+  <div class="modal-box" style="max-width:620px">
     <div class="modal-head"><b>Sales Order (SO)</b><button class="btn sec sm" onclick="closeSO()">Tutup</button></div>
     <div class="send-file" style="display:block">
       <div id="so-title" style="font-weight:600">-</div>
@@ -2299,8 +2299,13 @@ body.viewer [data-edit]{display:none!important}
     </div>
     <div class="so-step" id="so-step1">
       <h3><span class="num">1</span> No SO <span class="muted" style="font-weight:400">(diisi admin)</span></h3>
+      <div id="so-wo-w" class="hidden">
+        <div class="muted" style="margin-bottom:6px">Setiap WO punya No SO sendiri. Isi No SO di samping masing-masing WO (boleh sebagian dulu).</div>
+        <div id="so-wo-list" style="max-height:300px;overflow:auto;border:1px solid var(--line,#e5e7eb);border-radius:8px;padding:4px 8px"></div>
+        <div class="muted" id="so-wo-info" style="margin-top:4px"></div>
+      </div>
       <div class="row">
-        <div><label>No SO</label><input type="text" id="so-no" autocomplete="off" placeholder="Mis. SO/2026/11/0123"></div>
+        <div id="so-no-w"><label>No SO</label><input type="text" id="so-no" autocomplete="off" placeholder="Mis. SO/2026/11/0123"></div>
         <div><label>Tanggal SO</label><input type="date" id="so-tgl"></div>
       </div>
       <label>Catatan (opsional)</label>
@@ -4764,7 +4769,7 @@ function renderIncome() {
       <td>${lang ? esc(fmtTgl(r.Tgl_Bayar)) : incomeTag(r)}${!lang && r.Status === 'Lunas' && r.Tgl_Bayar ? `<div class="muted" style="margin-top:3px">${esc(fmtTgl(r.Tgl_Bayar))}${r.Metode_Bayar ? ' · ' + esc(r.Metode_Bayar) : ''}${r.Bukti_URL ? ' · bukti' : ''}</div>` : ''}${JC_SENT[r.Income_ID] ? `<div class="muted" style="margin-top:3px">JC terkirim ${esc(fmtTgl(JC_SENT[r.Income_ID].waktu))}</div>` : ''}${lang ? '' : soLine(r)}</td>
       <td><div class="btns">
         ${isInvoiceRow(r) ? `<button class="btn sec sm" onclick="event.stopPropagation(); openJcPick('${esc(r.Income_ID)}')">Job Completion</button>` : ''}
-        ${!lang && r.SO_Status && r.SO_Status !== 'Released' ? `<button class="btn sec sm" onclick="event.stopPropagation(); openSO('${esc(r.Income_ID)}')">${r.No_SO ? 'Release SO' : 'Isi SO'}</button>` : ''}
+        ${!lang && r.SO_Status && r.SO_Status !== 'Released' ? `<button class="btn sec sm" onclick="event.stopPropagation(); openSO('${esc(r.Income_ID)}')">${r.SO_Status === 'Belum SO' ? 'Isi SO' : 'Release SO'}</button>` : ''}
         ${!lang && r.Status !== 'Lunas' ? `<button class="btn ok sm" onclick="event.stopPropagation(); payIncome('${esc(r.Income_ID)}')">Lunas</button>` : ''}
         ${!lang ? `<button class="btn sec sm" onclick="event.stopPropagation(); editIncome('${esc(r.Income_ID)}')">Edit</button>` : ''}
         ${!r.Auto ? `<button class="btn sec sm" onclick="event.stopPropagation(); delIncome('${esc(r.Income_ID)}')">Hapus</button>` : ''}
@@ -6805,7 +6810,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '30 Nov 2026 · semua data tampil langsung, YDSN 1 = YDSN';
+const APP_VER = '30 Nov 2026 · No SO per WO';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
@@ -8664,7 +8669,8 @@ function soLine(r) {
   if (!r.SO_Status) return r.Cara_Bayar === 'Transfer' ? `<div class="so-line muted">Transfer langsung${r.Status === 'Lunas' ? (r.Bukti_URL ? '' : ' · <span class="neg">bukti belum ada</span>') : ' · tanpa SO'}</div>` : '';
   if (r.SO_Status === 'Released') return `<div class="so-line muted">SO ${esc(r.No_SO)} &middot; released ${esc(fmtTgl(r.Tgl_Release))}</div>`;
   if (r.SO_Status === 'Menunggu release') return `<div class="so-line">SO ${esc(r.No_SO)} <span class="tag open">Menunggu release</span></div>`;
-  if (r.Berjalan) return '';
+  if (r.Berjalan && !r.SO_WO) return '';
+  if (r.SO_WO) return `<div class="so-line"><span class="tag over">SO ${esc(r.SO_WO)} WO</span></div>`;
   return '<div class="so-line"><span class="tag over">Belum SO</span></div>';
 }
 
@@ -8687,22 +8693,53 @@ function openSO(id) {
   $('so-no').value = r.No_SO || '';
   $('so-tgl').value = r.Tgl_SO ? String(r.Tgl_SO).slice(0, 10) : today();
   $('so-tgl').max = today();
-  $('so-cat').value = r.Catatan_SO || '';
+  $('so-cat').value = String(r.Catatan_SO || '').replace(/^SO per WO: [^·]*(· )?/, '').trim();
   $('btn-so').textContent = r.No_SO ? 'Simpan Perubahan' : 'Simpan No SO';
-  $('so-step1').classList.toggle('done', !!r.No_SO);
-  $('so-step2').classList.toggle('off', !r.No_SO);
+  // Shuttle Bus / Buggy & Mekanik: No SO diisi per WO
+  const perWo = /^(WO|MECH)\|/.test(String(r.Sync_Key || ''));
+  SO_WO = null;
+  $('so-wo-w').classList.toggle('hidden', !perWo);
+  $('so-no-w').classList.toggle('hidden', perWo);
+  if (perWo) soWoLoad(id);
+  $('so-step1').classList.toggle('done', r.SO_Status !== 'Belum SO' && !!r.No_SO);
+  $('so-step2').classList.toggle('off', !r.No_SO || r.SO_Status === 'Belum SO');
   $('so-step2').classList.toggle('done', !!r.Tgl_Release);
-  $('so-rel-info').textContent = !r.No_SO ? 'Isi No SO dulu.' : r.Tgl_Release ? 'Sudah release ' + fmtTgl(r.Tgl_Release) + '.' : 'Tandai setelah team service me-release SO ini.';
-  $('so-rel-form').classList.toggle('hidden', !r.No_SO || !!r.Tgl_Release);
+  const soBelum = !r.No_SO || r.SO_Status === 'Belum SO';
+  $('so-rel-info').textContent = soBelum ? (r.SO_WO ? 'Isi No SO untuk semua WO dulu (' + r.SO_WO + ' WO terisi).' : 'Isi No SO dulu.') : r.Tgl_Release ? 'Sudah release ' + fmtTgl(r.Tgl_Release) + '.' : 'Tandai setelah team service me-release SO ini.';
+  $('so-rel-form').classList.toggle('hidden', soBelum || !!r.Tgl_Release);
   $('so-rel-tgl').value = today();
   $('so-rel-tgl').max = today();
   $('so-modal').classList.remove('hidden');
-  if (!r.No_SO) setTimeout(() => $('so-no').focus(), 50);
+  if (!r.No_SO && !perWo) setTimeout(() => $('so-no').focus(), 50);
+}
+// Daftar WO dalam tagihan + kolom No SO masing-masing
+let SO_WO = null;
+async function soWoLoad(id) {
+  $('so-wo-list').innerHTML = '<div class="muted" style="padding:8px">Memuat daftar WO...</div>';
+  $('so-wo-info').textContent = '';
+  try {
+    const d = await getInvoiceData(id);
+    if (SO_ID !== id) return;
+    SO_WO = { id, rows: d.rows || [] };
+    $('so-wo-list').innerHTML = SO_WO.rows.length ? SO_WO.rows.map((x, i) => `<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line,#eee)">
+        <div style="flex:1;min-width:0"><b>${esc(x.Id || '-')}</b> · ${esc(fmtTgl(x.Tanggal))}<div class="muted" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc([x.Tipe || x.Kendaraan, x.Requester || x.Pekerjaan].filter(Boolean).join(' · '))}</div></div>
+        <div style="width:110px;text-align:right">${rp(x.Total)}</div>
+        <input type="text" class="so-wo-in" data-i="${i}" value="${esc(x.SO || '')}" placeholder="No SO" autocomplete="off" style="width:170px;margin:0" oninput="soWoInfo()">
+      </div>`).join('') : '<div class="muted" style="padding:8px">Tidak ada WO di tagihan ini</div>';
+    const t = SO_WO.rows.map(x => x.TglSO).filter(Boolean).sort().pop();
+    if (t) $('so-tgl').value = t;
+    soWoInfo();
+  } catch (e) { $('so-wo-list').innerHTML = `<div class="warn-text" style="padding:8px">Gagal memuat: ${esc(e.message)}</div>`; }
+}
+function soWoInfo() {
+  const ins = [...document.querySelectorAll('.so-wo-in')], n = ins.filter(x => x.value.trim()).length;
+  $('so-wo-info').textContent = `${n} dari ${ins.length} WO sudah ada No SO`;
 }
 
 function closeSO() { $('so-modal').classList.add('hidden'); }
 
 async function doSetSO(force) {
+  if (!$('so-wo-w').classList.contains('hidden')) return doSetSOWO();
   const r = INCOME.find(x => x.Income_ID === SO_ID);
   const no = $('so-no').value.trim();
   if (!no) return toast('Isi No SO');
@@ -8719,6 +8756,26 @@ async function doSetSO(force) {
       return doSetSO(true);
     }
     toast('Gagal: ' + e.message.replace(/^SAMA:\s*/, ''));
+  } finally {
+    b.disabled = false;
+  }
+}
+
+async function doSetSOWO() {
+  if (!SO_WO || SO_WO.id !== SO_ID) return toast('Daftar WO belum termuat');
+  const items = [...document.querySelectorAll('.so-wo-in')].map(x => ({ Id: SO_WO.rows[Number(x.dataset.i)].Id, No_SO: x.value.trim() }));
+  if (!items.some(x => x.No_SO)) return toast('Isi No SO minimal satu WO');
+  const r = INCOME.find(x => x.Income_ID === SO_ID);
+  if (r && r.Tgl_Release && !confirm('No SO diubah. Status release akan dikosongkan bila SO berubah. Lanjutkan?')) return;
+  const b = $('btn-so');
+  b.disabled = true;
+  try {
+    Object.keys(INV_CACHE).forEach(k => { if (k.indexOf(SO_ID) >= 0) delete INV_CACHE[k]; });
+    setIncome(await apiPost('setSOWO', { Income_ID: SO_ID, items, Tgl_SO: $('so-tgl').value, Catatan_SO: $('so-cat').value.trim(), Total_WO: items.length }));
+    toast('No SO per WO disimpan');
+    openSO(SO_ID);
+  } catch (e) {
+    toast('Gagal: ' + e.message);
   } finally {
     b.disabled = false;
   }
@@ -9220,7 +9277,7 @@ function jpItems() {
   const d = JP && JP.data;
   if (!d) return [];
   if (d.kind === 'MECH') return d.rows.map(r => ({ key: r.Id, tgl: r.Tanggal, label: `${r.Id} · ${r.Kendaraan || '-'}`, sub: [r.Pekerjaan, r.SO ? 'SO ' + r.SO : ''].filter(Boolean).join(' · '), amt: r.Total }));
-  if (d.kind === 'WO') return d.rows.map(r => ({ key: r.Id, tgl: r.Tanggal, label: `${r.Id} · ${r.Tipe || ''}${r.Status && r.Status !== 'COMPLETED' ? ' (' + String(r.Status).toLowerCase() + ')' : ''}`, sub: [r.Requester, [r.Pickup, r.Dropoff].filter(Boolean).join(' → ')].filter(Boolean).join(' · '), amt: r.Total }));
+  if (d.kind === 'WO') return d.rows.map(r => ({ key: r.Id, tgl: r.Tanggal, label: `${r.Id} · ${r.Tipe || ''}${r.Status && r.Status !== 'COMPLETED' ? ' (' + String(r.Status).toLowerCase() + ')' : ''}`, sub: [r.Requester, [r.Pickup, r.Dropoff].filter(Boolean).join(' → '), r.SO ? 'SO ' + r.SO : ''].filter(Boolean).join(' · '), amt: r.Total }));
   if (d.kind === 'RENT') return d.rows.map((r, i) => ({ key: i, tgl: '', label: r.Uraian, sub: r.Kategori, amt: r.Total }));
   const comp = ($('jp-comp') || {}).value || '', kf = groupKeyOf(d);
   return d.rows.map((r, i) => ({ r, i })).filter(x => !comp || kf(x.r) === comp).map(({ r, i }) => ({ key: i, tgl: r.Tanggal, label: `${r.Jam ? r.Jam + ' · ' : ''}${r.Tamu || '-'}`, sub: [[r.Dari, r.Ke].filter(Boolean).join(' → '), r.Perusahaan, r.Batal ? 'batal' : ''].filter(Boolean).join(' · '), amt: r.Batal ? 0 : Number(r.Biaya || 0) }));
