@@ -2711,16 +2711,68 @@ async function parseRes(r) {
   return j.data;
 }
 
-async function apiGet(params) {
+async function apiFetch(params) {
   const q = Object.assign({}, params);
   if (TOKEN) q.token = TOKEN;
   const r = await fetch(API + '?' + new URLSearchParams(q).toString());
   return parseRes(r);
 }
 
+// ---------- DATA TERSIMPAN DI BROWSER (TAMPIL LANGSUNG) ----------
+// Data yang terakhir dimuat disimpan di browser. Saat dibuka lagi, data itu langsung ditampilkan,
+// lalu data terbaru diambil dari server di belakang layar dan tampilan diperbarui otomatis bila ada perubahan.
+// Setelah menyimpan / mengubah data (apiPost), simpanan dihapus supaya yang tampil selalu data terbaru.
+const SWR = { master: '', list: 'loadList', incomeList: 'loadIncome', prList: 'loadPR', summary: 'loadSummary', trend: 'loadSummary', allocList: 'loadAlloc', bastList: '', authStatus: '#auth',
+  // ikut tampil langsung dari simpanan browser, lalu diperbarui di belakang layar
+  catReport: 'crLoad', incomeTrx: 'itLoad', taxiDeptCheck: 'tdLoad', taxiPriceCheck: '', taxiRules: '', agrList: '', invList: '', vehDocs: 'checkVehDocs',
+  topupList: 'loadTopups', kdab: '', unitLife: '', rentalAdj: '', divView: '', users: '', activityLog: '', unitHistory: '', boqInfo: '' };
+const SWR_FRESH_MS = 20000, SWR_PFX = 'tf-c:';
+const SWR_PENDING = {};
+function swrKey(params) {
+  const who = TOKEN ? TOKEN.slice(-12) : '-';
+  return SWR_PFX + who + ':' + JSON.stringify(params);
+}
+function swrRead(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function swrWrite(k, d) {
+  const v = JSON.stringify({ t: Date.now(), d });
+  try { localStorage.setItem(k, v); return; } catch (e) {}
+  try { swrClear(); localStorage.setItem(k, v); } catch (e) {}   // penyimpanan penuh: kosongkan simpanan lama lalu coba lagi
+}
+function swrClear(keepAuth) {
+  try { Object.keys(localStorage).filter(k => k.indexOf(SWR_PFX) === 0 && !(keepAuth && k.indexOf('"authStatus"') >= 0)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+}
+function swrApply(action, old, fresh) {
+  const h = SWR[action];
+  if (!h) return;
+  if (h === '#auth') {
+    if (fresh.enabled && !fresh.user && old && old.user) { sessionExpired(); return; }
+    AUTH_ON = fresh.enabled; ROLE_INFO = fresh.roles || {};
+    if (fresh.user) { USER = fresh.user; applyUser(); }
+    return;
+  }
+  if (typeof window[h] === 'function') window[h]();
+}
+async function apiGet(params) {
+  const action = params && params.action;
+  if (!(action in SWR) || (params && params.force)) return apiFetch(params);   // force = ambil langsung dari server
+  const k = swrKey(params), c = swrRead(k);
+  if (!c) { const d = await apiFetch(params); swrWrite(k, d); return d; }
+  if (Date.now() - c.t > SWR_FRESH_MS && !SWR_PENDING[k]) {
+    SWR_PENDING[k] = true;
+    apiFetch(params).then(d => {
+      const changed = JSON.stringify(d) !== JSON.stringify(c.d);
+      swrWrite(k, d);
+      if (changed) swrApply(action, c.d, d);
+    }).catch(() => {}).finally(() => { delete SWR_PENDING[k]; });
+  }
+  return c.d;
+}
+
 async function apiPost(action, data) {
   const r = await fetch(API, { method: 'POST', body: JSON.stringify({ action, data, token: TOKEN || undefined }) });
-  return parseRes(r);
+  const res = await parseRes(r);
+  swrClear(true);                                   // data berubah: muat ulang dari server
+  return res;
 }
 
 // ---------- REFRESH (tombol di header) ----------
@@ -2732,6 +2784,7 @@ async function refreshAll() {
   if (b.disabled) return;
   b.disabled = true; b.classList.add('busy');
   Object.keys(INV_CACHE).forEach(k => delete INV_CACHE[k]);
+  swrClear(true);                                    // Refresh: ambil langsung dari server
   const jobs = isSvc() ? [] : [loadList()];
   if (INCOME_LOADED || ['income', 'summary'].includes(CUR_VIEW)) jobs.push(loadIncome());
   if (PR_LOADED || CUR_VIEW === 'pr') jobs.push(loadPR());
@@ -2758,6 +2811,7 @@ try { TOKEN = localStorage.getItem('tf-token'); } catch (e) {}
 function saveToken(t) {
   TOKEN = t;
   try { t ? localStorage.setItem('tf-token', t) : localStorage.removeItem('tf-token'); } catch (e) {}
+  if (!t) swrClear();                                // keluar / sesi habis: data tersimpan dihapus
 }
 
 const isSvc = () => !!(AUTH_ON && USER && USER.peran === 'Service Admin');
@@ -3574,7 +3628,7 @@ async function init() {
     $('pic-list').innerHTML = (MASTER.pic || []).map(p => `<option value="${esc(p)}">`).join('');
     restoreSubs();
     if (isSvc()) { show('alloc'); setAlMode('sewa'); }
-    else { show('summary'); loadList(); setTimeout(checkKdMaker, 1500); setTimeout(checkAgrNotif, 2500); setTimeout(checkVehDocs, 3500); setTimeout(() => apiGet({ action: 'bastList' }).then(d => { BAST = d.rows || []; BAST_LOADED = true; renderBast(); dashRefresh(); }).catch(() => {}), 3500); setInterval(() => { checkKdMaker(true); checkAgrNotif(true); }, 30 * 60 * 1000); }
+    else { show('summary'); loadList(); setTimeout(checkKdMaker, 200); setTimeout(checkAgrNotif, 300); setTimeout(checkVehDocs, 400); setTimeout(() => apiGet({ action: 'bastList' }).then(d => { BAST = d.rows || []; BAST_LOADED = true; renderBast(); dashRefresh(); }).catch(() => {}), 500); setInterval(() => { checkKdMaker(true); checkAgrNotif(true); }, 30 * 60 * 1000); }
   } catch (e) {
     toast('Gagal memuat: ' + e.message);
   }
@@ -6751,7 +6805,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '30 Nov 2026 · income per transaksi dari sheet sumber';
+const APP_VER = '30 Nov 2026 · semua data tampil langsung, YDSN 1 = YDSN';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
@@ -6898,7 +6952,7 @@ async function checkAgrNotif(force) {
   if (isSvc()) return;
   if (!AGR_LOADED || force) {
     try {
-      const d = await apiGet({ action: 'agrList' });
+      const d = await apiGet(force ? { action: 'agrList', force: '1' } : { action: 'agrList' });
       AGR = d.rows || [];
       AGR_LOADED = true;
       if (!$('view-agr').classList.contains('hidden')) renderAgr();
@@ -7017,8 +7071,8 @@ swRegister();
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'open-kdab') kdRemindOpen(); if (e.data && e.data.type === 'open-agr') agrRemindOpen(); });
 }
-if (location.hash === '#kdab') setTimeout(() => { if (!isSvc()) kdRemindOpen(); }, 2500);
-if (location.hash === '#agr') setTimeout(() => { if (!isSvc()) agrRemindOpen(); }, 2500);
+if (location.hash === '#kdab') setTimeout(() => { if (!isSvc()) kdRemindOpen(); }, 800);
+if (location.hash === '#agr') setTimeout(() => { if (!isSvc()) agrRemindOpen(); }, 800);
 // Nada dering pengingat: dibuat langsung dengan Web Audio (tanpa file suara).
 // Browser hanya mengizinkan suara setelah pengguna pernah klik / mengetik di aplikasi, jadi suara "dibuka" pada interaksi pertama.
 let RING_CTX = null, RING_PENDING = false;
@@ -7132,7 +7186,7 @@ function kdRemindOpen() {
 
 async function kdFetch(ym, force) {
   if (force) delete KD_CACHE[ym];
-  return KD_CACHE[ym] || (KD_CACHE[ym] = await apiGet({ action: 'kdab', periode: ym }));
+  return KD_CACHE[ym] || (KD_CACHE[ym] = await apiGet(force ? { action: 'kdab', periode: ym, force: '1' } : { action: 'kdab', periode: ym }));
 }
 
 async function loadKdab(force) {
