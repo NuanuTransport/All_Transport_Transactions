@@ -2391,6 +2391,15 @@ body.viewer [data-edit]{display:none!important}
       <label>Keterangan</label><input type="text" id="ei-ket" autocomplete="off">
     </div>
     <div class="muted" id="ei-auto-note" style="margin-top:8px"></div>
+    <div id="ei-adj" class="hidden">
+      <div class="al-sec-title" style="margin-top:12px">Sesuaikan nominal</div>
+      <div class="row">
+        <div><label>Nominal di aplikasi (Rp)</label><input type="text" id="ei-adj-nom" class="money" inputmode="numeric" autocomplete="off"></div>
+        <div><label>Alasan penyesuaian</label><input type="text" id="ei-adj-cat" placeholder="Mis. diskon sesuai kesepakatan, salah input di sheet" autocomplete="off"></div>
+      </div>
+      <div class="muted" id="ei-adj-info"></div>
+      <label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-weight:400" id="ei-adj-reset-w"><input type="checkbox" id="ei-adj-reset" style="width:auto;margin:0"> Kembalikan ke nominal sheet sumber</label>
+    </div>
     <div id="ei-pay">
       <div class="al-sec-title" style="margin-top:12px">Pembayaran</div>
       <div class="row">
@@ -2779,6 +2788,55 @@ async function apiPost(action, data) {
   swrClear(true);                                   // data berubah: muat ulang dari server
   return res;
 }
+
+// ---------- SIMPAN DI BELAKANG LAYAR ----------
+// Perubahan langsung tampil di layar (tidak menunggu server). Pengiriman ke server berjalan di belakang layar,
+// berurutan. Bila server menolak, tampilan dikembalikan dan muncul pesan gagal.
+let BG_N = 0, BG_LAST = Promise.resolve();
+function bgPill() {
+  let el = $('bg-pill');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'bg-pill';
+    el.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:9999;background:#14532d;color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.18);display:none';
+    document.body.appendChild(el);
+  }
+  el.textContent = BG_N > 1 ? `Menyimpan ${BG_N} perubahan...` : 'Menyimpan...';
+  el.style.display = BG_N > 0 ? 'block' : 'none';
+}
+function bgPost(action, data, opt) {
+  opt = opt || {};
+  let undo = null;
+  if (opt.patch) { try { undo = opt.patch(); } catch (e) { console.log(e); } }
+  BG_N++; bgPill();
+  const p = BG_LAST.then(() => apiPost(action, data))
+    .then(res => { if (opt.apply) opt.apply(res); if (opt.ok) toast(opt.ok); return res; })
+    .catch(e => {
+      if (undo) { try { undo(); } catch (x) {} }
+      if (opt.fail && opt.fail(e) === true) return;
+      toast('Gagal menyimpan: ' + String(e.message || e).replace(/^SAMA:\s*/, ''));
+    })
+    .finally(() => { BG_N--; bgPill(); });
+  BG_LAST = p.catch(() => {});
+  return p;
+}
+window.addEventListener('beforeunload', e => { if (BG_N > 0) { e.preventDefault(); e.returnValue = 'Masih ada perubahan yang sedang disimpan.'; } });
+// Ubah baris income di layar; hasilkan fungsi untuk mengembalikan bila gagal
+function incPatch(id, fields) {
+  const r = INCOME.find(x => x.Income_ID === id);
+  if (!r) return null;
+  const old = Object.assign({}, r);
+  Object.assign(r, fields);
+  setIncome({ rows: INCOME });
+  return () => { const x = INCOME.find(y => y.Income_ID === id); if (x) { Object.keys(x).forEach(k => delete x[k]); Object.assign(x, old); } setIncome({ rows: INCOME }); };
+}
+function incRemove(id) {
+  const i = INCOME.findIndex(x => x.Income_ID === id);
+  if (i < 0) return null;
+  const old = INCOME[i];
+  INCOME.splice(i, 1); setIncome({ rows: INCOME });
+  return () => { INCOME.splice(Math.min(i, INCOME.length), 0, old); setIncome({ rows: INCOME }); };
+}
+const incApply = res => setIncome(res);
 
 // ---------- REFRESH (tombol di header) ----------
 // Muat ulang semua data yang sudah pernah dibuka + data halaman yang sedang tampil, dan kosongkan cache rincian.
@@ -4076,7 +4134,7 @@ function openIncome(id) {
     ['Sumber', esc(r.Sumber)],
     [lang ? 'Metode bayar' : 'Ditagihkan ke', esc(r.Pelanggan) || '-'],
     ['Keterangan', esc(r.Keterangan) || '-'],
-    ['Nominal', '<b>' + rp(r.Nominal) + '</b>' + (r.Auto && p >= thisMonth() ? ' <span class="muted">(sementara, masih bertambah)</span>' : '')],
+    ['Nominal', '<b>' + rp(r.Nominal) + '</b>' + nomAdjTag(r) + (r.Auto && p >= thisMonth() ? ' <span class="muted">(sementara, masih bertambah)</span>' : '')],
     lang ? ['Transaksi s/d', esc(fmtTgl(r.Tgl_Bayar))] : ['Status', incomeTag(r)],
     ...(lang ? [] : [['Tanggal bayar', r.Tgl_Bayar ? esc(fmtTgl(r.Tgl_Bayar)) : '-']]),
     ...(!lang ? [['Cara bayar', r.Cara_Bayar === 'Transfer' ? 'Transfer langsung (tanpa SO)' : 'Oleh departemen (SO + cost transfer)']] : []),
@@ -4210,11 +4268,8 @@ async function addTopup() {
   try {
     const f = $('t-bukti').files[0];
     if (f) d.Bukti = await readFile(f);
-    CURRENT = await apiPost('addTopup', d);
     ['t-nominal', 't-ket', 't-bukti'].forEach(i => $(i).value = '');
-    renderDetail();
-    loadList();
-    toast('Top up tersimpan');
+    bgPost('addTopup', d, { apply: res => { if (!CURRENT || CURRENT.header.CA_ID === (res.header || {}).CA_ID) { CURRENT = res; renderDetail(); } loadList(); }, ok: 'Top up tersimpan' });
   } catch (e) {
     toast('Gagal: ' + e.message);
   } finally {
@@ -4354,12 +4409,13 @@ async function addUsage() {
   try {
     const f = $('u-nota').files[0];
     if (f) d.Nota = await readFile(f);
-    CURRENT = await apiPost('addUsage', d);
     ['u-ket', 'u-nominal', 'u-nota'].forEach(i => $(i).value = '');
-    renderDetail();
-    loadList();
-    const adm = saldo(CURRENT.header).adm;
-    toast(adm < 0 ? `Tersimpan. Saldo admin minus ${rp(-adm)}, perlu top up` : 'Pemakaian tersimpan');
+    bgPost('addUsage', d, { apply: res => {
+      if (!CURRENT || !res.header || CURRENT.header.CA_ID === res.header.CA_ID) { CURRENT = res; renderDetail(); }
+      loadList();
+      const adm = saldo(res.header).adm;
+      toast(adm < 0 ? `Tersimpan. Saldo admin minus ${rp(-adm)}, perlu top up` : 'Pemakaian tersimpan');
+    } });
   } catch (e) {
     toast('Gagal: ' + e.message);
   } finally {
@@ -4370,10 +4426,7 @@ async function addUsage() {
 async function delUsage(detailId) {
   if (!confirm('Hapus baris pemakaian ini?')) return;
   try {
-    CURRENT = await apiPost('deleteUsage', { Detail_ID: detailId });
-    renderDetail();
-    loadList();
-    toast('Pemakaian dihapus');
+    bgPost('deleteUsage', { Detail_ID: detailId }, { apply: res => { if (!CURRENT || CURRENT.header.CA_ID === (res.header || {}).CA_ID) { CURRENT = res; renderDetail(); } loadList(); }, ok: 'Pemakaian dihapus' });
   } catch (e) {
     toast('Gagal: ' + e.message);
   }
@@ -4683,7 +4736,9 @@ function renderIncomeTrx(lang, fd, fsd, fs, fq) {
   const extra = INCOME.filter(r => !hasTrx.has(r.Income_ID) && !/^(TAXI|WO|MECH|KDAB|WATER)\|/.test(String(r.Sync_Key || '')))
     .map(r => ({ t: String(r.Tgl_Trx || r.Tanggal).slice(0, 10), id: r.Income_ID, src: r.Auto ? String(r.Sync_Key).split('|')[0] : 'MANUAL', ket: r.Keterangan || '', n: Number(r.Nominal || 0) }))
     .filter(x => x.t >= dari && x.t <= sampai);
-  const all = IT.rows.concat(extra).sort((a, b) => b.t.localeCompare(a.t) || b.n - a.n);
+  const cnt = {}; IT.rows.forEach(x => cnt[x.id] = (cnt[x.id] || 0) + 1);
+  const adjRows = IT.rows.map(x => { const r = byId[x.id]; return r && nomAdj(r) && cnt[x.id] === 1 ? Object.assign({}, x, { n: Number(r.Nominal || 0), adj: true }) : x; });
+  const all = adjRows.concat(extra).sort((a, b) => b.t.localeCompare(a.t) || b.n - a.n);
   const list = all.map(x => ({ x, r: byId[x.id] || null })).filter(({ x, r }) =>
     (r ? isLangsung(r) === lang : !lang) &&
     (!fd || (r && r.Divisi === fd)) && (!fsd || (r && r.Sumber_Data === fsd)) && (lang || !fs || (r && r.Status === fs)) &&
@@ -4701,7 +4756,7 @@ function renderIncomeTrx(lang, fd, fsd, fs, fq) {
     html.push(`<tr${r ? ` class="click" onclick="openIncome('${esc(r.Income_ID)}')"` : ''}>
       <td class="nw">${esc(fmtTgl(x.t))}</td><td>${esc(r ? r.Sumber : IT_SRC[x.src] || x.src)}${r ? `<div class="muted">${esc(r.Divisi)}</div>` : ''}</td>
       <td>${esc(r ? r.Pelanggan : '-')}</td><td class="al-sub" style="max-width:380px">${esc(x.ket) || '<span class="muted">-</span>'}</td>
-      <td class="num">${rp(x.n)}</td>
+      <td class="num">${rp(x.n)}${x.adj ? nomAdjTag(r) : ''}</td>
       <td>${r ? (lang ? `<span class="muted">${esc(fmtPeriode(periodeOf(r)))}</span>` : incomeTag(r) + `<div class="muted" style="margin-top:3px">${esc(fmtPeriode(periodeOf(r)))}</div>`) : '<span class="muted">-</span>'}</td>
       <td><div class="btns">${r && isInvoiceRow(r) ? `<button class="btn sec sm" onclick="event.stopPropagation(); openJcPick('${esc(r.Income_ID)}')">Job Completion</button>` : ''}${r && !lang && r.SO_Status && r.SO_Status !== 'Released' ? `<button class="btn sec sm" onclick="event.stopPropagation(); openSO('${esc(r.Income_ID)}')">${r.SO_Status === 'Belum SO' ? 'Isi SO' : 'Release SO'}</button>` : ''}${r && !lang && r.Status !== 'Lunas' ? `<button class="btn ok sm" onclick="event.stopPropagation(); payIncome('${esc(r.Income_ID)}')">Lunas</button>` : ''}</div></td></tr>`);
   });
@@ -4710,6 +4765,9 @@ function renderIncomeTrx(lang, fd, fsd, fs, fq) {
     : '<tr><td colspan="7" class="muted">Tidak ada transaksi di rentang tanggal ini</td></tr>';
 }
 const sumNom = list => list.reduce((a, r) => a + Number(r.Nominal || 0), 0);
+// Tanda nominal yang disesuaikan manual (sheet sumber tidak diubah)
+const nomAdj = r => r && r.Auto && r.Nominal_Manual !== '' && r.Nominal_Manual != null;
+const nomAdjTag = r => nomAdj(r) ? `<div class="muted" style="font-size:11px" title="${esc(r.Catatan_Nominal || '')}">disesuaikan · sumber ${rp(r.Nominal_Sumber)}</div>` : '';
 let INC_TAB = 'tagihan';
 
 function setIncTab(t) {
@@ -4783,7 +4841,7 @@ function renderIncome() {
       <td>${esc(r.Divisi)}</td>
       <td>${esc(r.Sumber)}<div><span class="tag auto">${r.Auto ? 'Otomatis' : 'Manual'}</span></div></td>
       <td>${ket(r)}</td>
-      <td class="num">${rp(r.Nominal)}</td>
+      <td class="num">${rp(r.Nominal)}${nomAdjTag(r)}</td>
       <td>${lang ? esc(fmtTgl(r.Tgl_Bayar)) : incomeTag(r)}${!lang && r.Status === 'Lunas' && r.Tgl_Bayar ? `<div class="muted" style="margin-top:3px">${esc(fmtTgl(r.Tgl_Bayar))}${r.Metode_Bayar ? ' · ' + esc(r.Metode_Bayar) : ''}${r.Bukti_URL ? ' · bukti' : ''}</div>` : ''}${JC_SENT[r.Income_ID] ? `<div class="muted" style="margin-top:3px">JC terkirim ${esc(fmtTgl(JC_SENT[r.Income_ID].waktu))}</div>` : ''}${lang ? '' : soLine(r)}</td>
       <td><div class="btns">
         ${isInvoiceRow(r) ? `<button class="btn sec sm" onclick="event.stopPropagation(); openJcPick('${esc(r.Income_ID)}')">Job Completion</button>` : ''}
@@ -4876,11 +4934,14 @@ async function addIncome() {
   try {
     const f = $('i-bukti').files[0];
     if (f) d.Bukti = await readFile(f);
-    setIncome(await apiPost('addIncome', d));
     ['i-pel', 'i-ket', 'i-nominal', 'i-bukti'].forEach(i => { $(i).value = ''; delete $(i).dataset.auto; });
     $('i-status').value = 'Belum dibayar';
     applyIncomePreset();
-    toast('Income tersimpan');
+    const tmp = 'TMP-' + Date.now();
+    bgPost('addIncome', d, {
+      patch: () => { INCOME.unshift(Object.assign({ Income_ID: tmp, Auto: false, Sumber_Data: 'Manual', Tgl_Trx: d.Tanggal, Umur: 0 }, d, { Bukti: undefined })); setIncome({ rows: INCOME }); return () => incRemove(tmp); },
+      apply: incApply, ok: 'Income tersimpan'
+    });
   } catch (e) {
     toast('Gagal: ' + e.message);
   } finally {
@@ -6828,7 +6889,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '30 Nov 2026 · income WO & mekanik per WO';
+const APP_VER = '1 Des 2026 · simpan langsung tanpa menunggu';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
@@ -8762,21 +8823,17 @@ async function doSetSO(force) {
   const no = $('so-no').value.trim();
   if (!no) return toast('Isi No SO');
   if (r && r.Tgl_Release && r.No_SO !== no && !confirm('No SO diubah. Status release akan dikosongkan dan perlu di-release ulang. Lanjutkan?')) return;
-  const b = $('btn-so');
-  b.disabled = true;
-  try {
-    setIncome(await apiPost('setSO', { Income_ID: SO_ID, No_SO: no, Tgl_SO: $('so-tgl').value, Catatan_SO: $('so-cat').value.trim(), Boleh_Sama: !!force }));
-    toast('No SO disimpan');
-    openSO(SO_ID);   // lanjut ke langkah release
-  } catch (e) {
-    if (/^SAMA:/.test(e.message) && confirm(e.message.slice(5).trim() + '.\n\nTetap pakai No SO yang sama (mis. satu SO untuk beberapa tagihan)?')) {
-      b.disabled = false;
-      return doSetSO(true);
+  const id = SO_ID, data = { Income_ID: id, No_SO: no, Tgl_SO: $('so-tgl').value, Catatan_SO: $('so-cat').value.trim(), Boleh_Sama: !!force };
+  const pf = { No_SO: no, Tgl_SO: data.Tgl_SO || today(), Catatan_SO: data.Catatan_SO, SO_Status: 'Menunggu release' };
+  if (r && r.Tgl_Release && r.No_SO !== no) pf.Tgl_Release = '';
+  const send = d2 => bgPost('setSO', d2, {
+    patch: () => incPatch(id, pf), apply: incApply, ok: 'No SO disimpan',
+    fail: e => {
+      if (/^SAMA:/.test(e.message) && confirm(e.message.slice(5).trim() + '.\n\nTetap pakai No SO yang sama (mis. satu SO untuk beberapa tagihan)?')) { send(Object.assign({}, d2, { Boleh_Sama: true })); return true; }
     }
-    toast('Gagal: ' + e.message.replace(/^SAMA:\s*/, ''));
-  } finally {
-    b.disabled = false;
-  }
+  });
+  send(data);
+  openSO(id);   // lanjut ke langkah release
 }
 
 async function doSetSOWO() {
@@ -8785,45 +8842,27 @@ async function doSetSOWO() {
   if (!items.some(x => x.No_SO)) return toast('Isi No SO minimal satu WO');
   const r = INCOME.find(x => x.Income_ID === SO_ID);
   if (r && r.Tgl_Release && !confirm('No SO diubah. Status release akan dikosongkan bila SO berubah. Lanjutkan?')) return;
-  const b = $('btn-so');
-  b.disabled = true;
-  try {
-    Object.keys(INV_CACHE).forEach(k => { if (k.indexOf(SO_ID) >= 0) delete INV_CACHE[k]; });
-    setIncome(await apiPost('setSOWO', { Income_ID: SO_ID, items, Tgl_SO: $('so-tgl').value, Catatan_SO: $('so-cat').value.trim(), Total_WO: items.length }));
-    toast('No SO per WO disimpan');
-    openSO(SO_ID);
-  } catch (e) {
-    toast('Gagal: ' + e.message);
-  } finally {
-    b.disabled = false;
-  }
+  const id = SO_ID, sos = items.map(x => x.No_SO).filter(Boolean), all = sos.length === items.length;
+  closeSO();
+  bgPost('setSOWO', { Income_ID: id, items, Tgl_SO: $('so-tgl').value, Catatan_SO: $('so-cat').value.trim(), Total_WO: items.length }, {
+    patch: () => incPatch(id, { No_SO: [...new Set(sos)].join(', '), SO_WO: sos.length + '/' + items.length, SO_Status: all ? 'Menunggu release' : 'Belum SO' }),
+    apply: incApply, ok: 'No SO per WO disimpan'
+  });
 }
 
 async function doReleaseSO() {
-  const b = $('btn-rel');
-  b.disabled = true;
-  try {
-    setIncome(await apiPost('releaseSO', { Income_ID: SO_ID, Tgl_Release: $('so-rel-tgl').value }));
-    closeSO();
-    toast('SO ditandai sudah release');
-  } catch (e) {
-    toast('Gagal: ' + e.message);
-  } finally {
-    b.disabled = false;
-  }
+  const id = SO_ID, tgl = $('so-rel-tgl').value;
+  closeSO();
+  bgPost('releaseSO', { Income_ID: id, Tgl_Release: tgl }, { patch: () => incPatch(id, { Tgl_Release: tgl || today(), SO_Status: 'Released' }), apply: incApply, ok: 'SO ditandai sudah release' });
 }
 
 async function clearSO() {
   const r = INCOME.find(x => x.Income_ID === SO_ID);
   if (!r || !r.No_SO) return closeSO();
   if (!confirm(`Hapus data SO ${r.No_SO} dari tagihan ini?`)) return;
-  try {
-    setIncome(await apiPost('clearSO', { Income_ID: SO_ID }));
-    closeSO();
-    toast('Data SO dihapus');
-  } catch (e) {
-    toast('Gagal: ' + e.message);
-  }
+  const id = SO_ID;
+  closeSO();
+  bgPost('clearSO', { Income_ID: id }, { patch: () => incPatch(id, { No_SO: '', Tgl_SO: '', Tgl_Release: '', Catatan_SO: '', SO_Status: 'Belum SO', SO_WO: '' }), apply: incApply, ok: 'Data SO dihapus' });
 }
 
 // ---------- TANDAI LUNAS (tanggal bayar asli, metode, bukti) ----------
@@ -8893,11 +8932,13 @@ async function doPay() {
       if (!(part > 0) || part > r.Nominal) { b.disabled = false; b.textContent = 'Simpan Lunas'; return toast('Nominal dilunasi tidak valid'); }
       d.Nominal_Lunas = part;
     }
-    if (f) { b.textContent = 'Mengunggah bukti...'; d.Bukti = await readFile(f); }
-    setIncome(await apiPost('payIncome', d));
+    if (f) { b.textContent = 'Menyiapkan bukti...'; d.Bukti = await readFile(f); }
     try { if (!/^Cost/.test(d.Metode_Bayar)) localStorage.setItem('tf-metode', d.Metode_Bayar); } catch (e) {}
     closePay();
-    toast('Ditandai lunas: ' + (r.Pelanggan || r.Sumber));
+    bgPost('payIncome', d, {
+      patch: d.Nominal_Lunas ? null : () => incPatch(PAY_ID, { Status: 'Lunas', Tgl_Bayar: tgl, Metode_Bayar: d.Metode_Bayar, Catatan_Bayar: d.Catatan_Bayar }),
+      apply: incApply, ok: 'Ditandai lunas: ' + (r.Pelanggan || r.Sumber)
+    });
   } catch (e) {
     toast('Gagal: ' + e.message);
   } finally {
@@ -8915,7 +8956,16 @@ function editIncome(id) {
   $('ei-sub').textContent = (r.Auto ? 'Periode ' + fmtPeriode(periodeOf(r)) : 'Tanggal ' + fmtTgl(r.Tanggal)) + ' · ' + rp(r.Nominal) + ' · ' + (r.Status === 'Lunas' ? 'Lunas' : 'Belum dibayar');
   $('ei-cara').value = r.Cara_Bayar || 'Departemen';
   $('ei-manual').classList.toggle('hidden', !!r.Auto);
-  $('ei-auto-note').textContent = r.Auto ? 'Data tagihan otomatis (nominal, pelanggan, keterangan) mengikuti sheet sumber dan diperbarui saat Tarik Data.' : '';
+  $('ei-auto-note').textContent = r.Auto ? 'Data tagihan otomatis (pelanggan, keterangan) mengikuti sheet sumber dan diperbarui saat Tarik Data. Nominal bisa disesuaikan di bawah tanpa mengubah sheet sumber.' : '';
+  // Penyesuaian nominal untuk data otomatis: hanya di aplikasi, sheet sumber (Backup, Bookings, Mechanic Apps, dll) tidak diubah
+  const man = r.Nominal_Manual !== '' && r.Nominal_Manual != null;
+  const sumber = r.Nominal_Sumber !== '' && r.Nominal_Sumber != null ? Number(r.Nominal_Sumber) : Number(r.Nominal || 0);
+  $('ei-adj').classList.toggle('hidden', !r.Auto);
+  $('ei-adj-nom').value = Number(r.Nominal || 0).toLocaleString('id-ID');
+  $('ei-adj-cat').value = r.Catatan_Nominal || '';
+  $('ei-adj-reset').checked = false;
+  $('ei-adj-reset-w').classList.toggle('hidden', !man);
+  $('ei-adj-info').textContent = `Nominal di sheet sumber: ${rp(sumber)}.` + (man ? ` Sudah disesuaikan manual menjadi ${rp(r.Nominal)}; Tarik Data tidak akan menimpanya.` : ' Tarik Data tidak akan menimpa nominal yang disesuaikan di sini.');
   if (!r.Auto) {
     $('ei-tgl').value = String(r.Tanggal || '').slice(0, 10);
     $('ei-nom').value = Number(r.Nominal || 0).toLocaleString('id-ID');
@@ -8950,6 +9000,16 @@ async function saveEditIncome() {
   const r = INCOME.find(x => x.Income_ID === EI_ID);
   if (!r) return;
   const d = { Income_ID: EI_ID, Cara_Bayar: $('ei-cara').value };
+  if (r.Auto) {
+    const man = r.Nominal_Manual !== '' && r.Nominal_Manual != null;
+    const n = Number(String($('ei-adj-nom').value).replace(/[^\d]/g, '')) || 0, cat = $('ei-adj-cat').value.trim();
+    if ($('ei-adj-reset').checked) d.Nominal_Manual = '';
+    else if (n !== Math.round(Number(r.Nominal || 0)) || (man && cat !== String(r.Catatan_Nominal || ''))) {
+      if (!cat) return toast('Isi alasan penyesuaian nominal');
+      if (r.Status === 'Lunas' && !confirm(`Tagihan ini sudah Lunas. Ubah nominal dari ${rp(r.Nominal)} menjadi ${rp(n)}?`)) return;
+      d.Nominal_Manual = n; d.Catatan_Nominal = cat;
+    }
+  }
   if (!r.Auto) {
     d.Tanggal = $('ei-tgl').value;
     d.Nominal = Number(String($('ei-nom').value).replace(/[^\d]/g, '')) || 0;
@@ -8967,11 +9027,23 @@ async function saveEditIncome() {
   b.disabled = true; b.textContent = 'Menyimpan...';
   try {
     const f = $('ei-bukti').files[0];
-    if (f) { b.textContent = 'Mengunggah bukti...'; d.Bukti = await readFile(f); }
-    setIncome(await apiPost('editIncome', d));
+    if (f) { b.textContent = 'Menyiapkan bukti...'; d.Bukti = await readFile(f); }
     closeEditIncome();
-    const n = INCOME.find(x => x.Income_ID === EI_ID);
-    toast('Income diperbarui' + (n && n.Cara_Bayar === 'Transfer' && n.Status === 'Lunas' && !n.Bukti_URL ? '. Bukti transfer belum dilampirkan.' : ''));
+    const id = EI_ID, pf = {};
+    ['Cara_Bayar', 'Tanggal', 'Divisi', 'Sumber', 'Pelanggan', 'Keterangan', 'Tgl_Bayar', 'Metode_Bayar', 'Catatan_Bayar', 'Catatan_Nominal'].forEach(k => { if (d[k] !== undefined) pf[k] = d[k]; });
+    if (d.Nominal !== undefined) pf.Nominal = d.Nominal;
+    if (d.Nominal_Manual !== undefined) {
+      pf.Nominal_Manual = d.Nominal_Manual;
+      if (d.Nominal_Manual === '') { if (r.Nominal_Sumber !== '' && r.Nominal_Sumber != null && r.Status !== 'Lunas') pf.Nominal = Number(r.Nominal_Sumber); }
+      else { pf.Nominal = d.Nominal_Manual; if (r.Nominal_Sumber === '' || r.Nominal_Sumber == null) pf.Nominal_Sumber = r.Nominal; }
+    }
+    bgPost('editIncome', d, {
+      patch: () => incPatch(id, pf), apply: res => {
+        incApply(res);
+        const n = INCOME.find(x => x.Income_ID === id);
+        toast('Income diperbarui' + (n && n.Cara_Bayar === 'Transfer' && n.Status === 'Lunas' && !n.Bukti_URL ? '. Bukti transfer belum dilampirkan.' : ''));
+      }
+    });
   } catch (e) {
     toast('Gagal: ' + e.message);
   } finally {
@@ -8982,24 +9054,14 @@ async function saveEditIncome() {
 async function unpayIncome(id) {
   const r = INCOME.find(x => x.Income_ID === id);
   if (!r || !confirm(`Batalkan status lunas ${r.Pelanggan || r.Sumber} ${rp(r.Nominal)}?\nTanggal bayar, metode, dan bukti akan dikosongkan.`)) return;
-  try {
-    setIncome(await apiPost('unpayIncome', { Income_ID: id }));
-    closeModal();
-    toast('Status lunas dibatalkan');
-  } catch (e) {
-    toast('Gagal: ' + e.message);
-  }
+  closeModal();
+  bgPost('unpayIncome', { Income_ID: id }, { patch: () => incPatch(id, { Status: 'Belum dibayar', Tgl_Bayar: '', Metode_Bayar: '', Catatan_Bayar: '', Bukti_URL: '' }), apply: incApply, ok: 'Status lunas dibatalkan' });
 }
 
 async function delIncome(id) {
   const r = INCOME.find(x => x.Income_ID === id);
   if (!r || !confirm(`Hapus income ${r.Sumber} ${rp(r.Nominal)} tanggal ${r.Tanggal}?`)) return;
-  try {
-    setIncome(await apiPost('deleteIncome', { Income_ID: id }));
-    toast('Income dihapus');
-  } catch (e) {
-    toast('Gagal: ' + e.message);
-  }
+  bgPost('deleteIncome', { Income_ID: id }, { patch: () => incRemove(id), apply: incApply, ok: 'Income dihapus' });
 }
 
 // ---------- INVOICE TAGIHAN BULANAN GUEST MOBILITY ----------
@@ -9583,7 +9645,7 @@ async function printWorkJC(all, woId) {
     if (no === null) return;
     const N = no.trim() || noDef;
     {
-      const lines = [['Base charge', r.Base], ['Extra hours', r.Extend], ['Last minute charge', r.LastMinute], [r.Status === 'NO SHOW' ? 'No show charge' : 'Cancellation charge', r.Cancel], ['Discount', -Math.abs(r.Diskon || 0)]].filter(x => x[1]);
+      const lines = [['Base charge', r.Base], ['Extra hours', r.Extend], ['Last minute charge', r.LastMinute], [r.Status === 'NO SHOW' ? 'No show charge' : 'Cancellation charge', r.Cancel], ['Discount', -Math.abs(r.Diskon || 0)], ['Adjustment' + (r.CatatanNominal ? ' (' + r.CatatanNominal + ')' : ''), r.Penyesuaian || 0]].filter(x => x[1]);
       $('print-area').innerHTML = `
         ${jcTop('JOB COMPLETION', 'Nuanu Shuttle Bus &amp; Buggy &middot; Transport Department', N, fmtTgl(r.Tanggal))}
         <div class="inv-to"><div class="muted-p">Bill to</div><div class="inv-to-name">${esc(dept)}</div></div>
@@ -9773,6 +9835,7 @@ function mechPage(r, dept, withPhotos, inRecap) {   // inRecap: halaman WO di da
     <table class="mj-tbl mj-sum">
       <tr><td>Spare parts</td><td class="num">${rp(r.PartsTotal)}</td></tr>
       <tr><td>Service fee</td><td class="num">${rp(r.Fee)}</td></tr>
+      ${r.Penyesuaian ? `<tr><td>Adjustment${r.CatatanNominal ? ' (' + esc(r.CatatanNominal) + ')' : ''}</td><td class="num">${rp(r.Penyesuaian)}</td></tr>` : ''}
       <tr class="mj-total"><td>Total</td><td class="num">${rp(r.Total)}</td></tr>
     </table>
     ${inRecap ? '' : mechSign(r.Requester, dept)}
@@ -10051,12 +10114,11 @@ async function addStore() {
   const b = $('btn-pr');
   b.disabled = true; b.textContent = 'Menyimpan...';
   try {
-    setPR(await apiPost('addPR', d));
     setSub('pr', 'daftar');
     ['p-no', 'p-ket'].forEach(i => $(i).value = '');
     $('p-unit').value = '';
     resetItems('p-items');
-    toast(kosong ? 'Tersimpan, menunggu harga' : `Tersimpan ${rp(total)}, masuk pengeluaran ${fmtPeriode(d.Tanggal.slice(0, 7))}`);
+    bgPost('addPR', d, { apply: setPR, ok: kosong ? 'Tersimpan, menunggu harga' : `Tersimpan ${rp(total)}, masuk pengeluaran ${fmtPeriode(d.Tanggal.slice(0, 7))}` });
   } catch (e) {
     toast('Gagal: ' + e.message);
   } finally {
@@ -10089,10 +10151,9 @@ async function addPR() {
   const b = $('btn-pr');
   b.disabled = true; b.textContent = 'Menyimpan...';
   try {
-    setPR(await apiPost('addPR', d));
     setSub('pr', 'daftar');
     ['p-no', 'p-vendor', 'p-ket', 'p-nominal'].forEach(i => $(i).value = '');
-    toast(d.Nominal > 0 ? `Tersimpan, masuk pengeluaran ${fmtPeriode(d.Tanggal.slice(0, 7))}` : (wo ? 'WO tersimpan, menunggu tagihan' : 'PR tersimpan, menunggu PO'));
+    bgPost('addPR', d, { apply: setPR, ok: d.Nominal > 0 ? `Tersimpan, masuk pengeluaran ${fmtPeriode(d.Tanggal.slice(0, 7))}` : (wo ? 'WO tersimpan, menunggu tagihan' : 'PR tersimpan, menunggu PO') });
   } catch (e) {
     toast('Gagal: ' + e.message);
   } finally {
@@ -10155,9 +10216,9 @@ async function savePO() {
     const b = $('btn-po');
     b.disabled = true; b.textContent = 'Menyimpan...';
     try {
-      setPR(await apiPost('updatePR', d));
+      const msg = kosong ? `Tersimpan, ${kosong} harga belum diisi` : `Tersimpan, masuk pengeluaran ${fmtPeriode((d.Tgl_PO || PR_EDIT.Tanggal).slice(0, 7))}`;
       closePO();
-      toast(kosong ? `Tersimpan, ${kosong} harga belum diisi` : `Tersimpan, masuk pengeluaran ${fmtPeriode((d.Tgl_PO || PR_EDIT.Tanggal).slice(0, 7))}`);
+      bgPost('updatePR', d, { apply: setPR, ok: msg });
     } catch (e) {
       toast('Gagal: ' + e.message);
     } finally {
@@ -10184,9 +10245,8 @@ async function savePO() {
   const b = $('btn-po');
   b.disabled = true; b.textContent = 'Menyimpan...';
   try {
-    setPR(await apiPost('updatePR', d));
     closePO();
-    toast(`Tersimpan, masuk pengeluaran ${fmtPeriode(d.Tgl_PO.slice(0, 7))}`);
+    bgPost('updatePR', d, { apply: setPR, ok: `Tersimpan, masuk pengeluaran ${fmtPeriode(d.Tgl_PO.slice(0, 7))}` });
   } catch (e) {
     toast('Gagal: ' + e.message);
   } finally {
@@ -10197,21 +10257,29 @@ async function savePO() {
 async function cancelPR() {
   if (!PR_EDIT || !confirm(`Batalkan ${isWO(PR_EDIT) ? 'WO' : isStore(PR_EDIT) ? 'pengambilan store' : 'PR'} ${PR_EDIT.No_PR || PR_EDIT.Keterangan}?\nData batal tidak dihitung di Ringkasan.`)) return;
   try {
-    setPR(await apiPost('updatePR', { PR_ID: PR_EDIT.PR_ID, Status: 'Batal', Catatan: $('po-catatan').value.trim() }));
+    const id = PR_EDIT.PR_ID, cat = $('po-catatan').value.trim();
     closePO();
-    toast('Dibatalkan');
+    bgPost('updatePR', { PR_ID: id, Status: 'Batal', Catatan: cat }, { patch: () => prPatch(id, { Status: 'Batal' }), apply: setPR, ok: 'Dibatalkan' });
   } catch (e) {
     toast('Gagal: ' + e.message);
   }
 }
 
+// Ubah / hapus baris PR di layar dulu (fields null = hapus); hasilkan fungsi pengembali
+function prPatch(id, fields) {
+  const i = PR.findIndex(x => x.PR_ID === id);
+  if (i < 0) return null;
+  const old = PR[i];
+  if (fields) PR[i] = Object.assign({}, old, fields); else PR.splice(i, 1);
+  setPR(PR);
+  return () => { const j = PR.findIndex(x => x.PR_ID === id); if (j >= 0) PR[j] = old; else PR.splice(Math.min(i, PR.length), 0, old); setPR(PR); };
+}
 async function delPR(id) {
   const r = PR.find(x => x.PR_ID === id);
   if (!r || !confirm(`Hapus ${isWO(r) ? 'WO' : 'PR'} ${r.No_PR || r.Keterangan}?`)) return;
   try {
-    setPR(await apiPost('deletePR', { PR_ID: id }));
     if (PR_EDIT && PR_EDIT.PR_ID === id) closePO();
-    toast('Data dihapus');
+    bgPost('deletePR', { PR_ID: id }, { patch: () => prPatch(id, null), apply: setPR, ok: 'Data dihapus' });
   } catch (e) {
     toast('Gagal: ' + e.message);
   }
