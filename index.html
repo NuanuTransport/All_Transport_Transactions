@@ -6940,7 +6940,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '1 Des 2026 · laporan Telegram dengan chart';
+const APP_VER = '1 Des 2026 · perbaikan tanggal PO lama';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
@@ -10226,7 +10226,9 @@ function openPO(id) {
   $('po-tgl-l').textContent = u.poTgl;
   $('po-vendor-l').textContent = u.poVendor;
   $('po-no').value = r.No_PO || '';
-  $('po-tgl').value = r.Tgl_PO || today();
+  // PR lama (lebih dari 45 hari): tanggal PO tidak diisi otomatis dengan hari ini, supaya tidak masuk pengeluaran bulan ini
+  const prOld = r.Tanggal && (Date.parse(today()) - Date.parse(String(r.Tanggal).slice(0, 10))) / 864e5 > 45;
+  $('po-tgl').value = r.Tgl_PO || (prOld ? '' : today());
   $('po-nominal').value = r.Nominal ? Number(r.Nominal).toLocaleString('id-ID') : '';
   $('po-vendor').value = r.Vendor || '';
   $('po-catatan').value = r.Catatan || '';
@@ -10295,6 +10297,8 @@ async function savePO() {
   if (!(d.Nominal > 0)) miss.push('nominal');
   if (wo && !d.Vendor) miss.push('departemen tujuan');
   if (miss.length) return toast('Belum diisi: ' + miss.join(', '));
+  const gap = PR_EDIT.Tanggal ? (Date.parse(d.Tgl_PO) - Date.parse(String(PR_EDIT.Tanggal).slice(0, 10))) / 864e5 : 0;
+  if (gap > 60 && !confirm(`Tanggal PO ${fmtTgl(d.Tgl_PO)} jauh setelah tanggal PR ${fmtTgl(PR_EDIT.Tanggal)} (${Math.round(gap)} hari).\n\nPengeluaran ini akan masuk ${fmtPeriode(d.Tgl_PO.slice(0, 7))}. Pastikan tanggal PO sesuai PO di Odoo, bukan tanggal input.\n\nLanjut simpan?`)) return;
   const b = $('btn-po');
   b.disabled = true; b.textContent = 'Menyimpan...';
   try {
