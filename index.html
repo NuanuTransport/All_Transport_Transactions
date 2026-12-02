@@ -6966,7 +6966,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '2 Des 2026 · isi email BOQ baru';
+const APP_VER = '2 Des 2026 · simpan harga sewa langsung';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
@@ -8696,21 +8696,28 @@ function sewaSaveBtn() {
   b.disabled = !n || !canEditSewa();
   b.textContent = n ? `Simpan (${n})` : 'Simpan';
 }
-async function saveSewa() {
+// Simpan langsung di layar (optimistic), pengiriman ke server berjalan di latar belakang
+function saveSewa() {
   const items = Object.values(SEWA_DIRTY);
   if (!items.length) return;
-  const b = $('btn-sewa-save');
-  b.disabled = true; b.textContent = 'Menyimpan...';
-  try {
-    const r = await apiPost('saveSewa', { items });
-    setSewa(r.sewa || []);
-    SEWA_DIRTY = {};
-    toast(items.length + ' harga sewa disimpan, berlaku mulai ' + fmtPeriode(AL_YM));
-    renderAlloc();
-  } catch (e) {
-    toast('Gagal: ' + e.message);
-    sewaSaveBtn();
-  }
+  const oldList = [].concat(...Object.values(SEWA)), oldDirty = SEWA_DIRTY, ym = AL_YM;
+  const now = new Date(), stamp = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0') + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  bgPost('saveSewa', { items }, {
+    patch: () => {
+      const map = {};
+      oldList.forEach(e => map[ucKey(e.Kode) + '|' + (e.Mulai || '')] = e);
+      items.forEach(it => {
+        const h = it.Harga === '' || it.Harga == null ? '' : Number(String(it.Harga).replace(/[^\d]/g, '')) || 0;
+        map[ucKey(it.Kode) + '|' + (it.Mulai || '')] = Object.assign({}, it, { Harga: h, Pembayaran: rentPayNorm(it.Pembayaran), Diubah: stamp, Oleh: USER ? USER.nama : '' });
+      });
+      setSewa(Object.values(map));
+      SEWA_DIRTY = {};
+      renderAlloc();
+      return () => { setSewa(oldList); SEWA_DIRTY = Object.assign({}, oldDirty, SEWA_DIRTY); renderAlloc(); };
+    },
+    apply: r => { if (r && r.sewa) { setSewa(r.sewa); if (!Object.keys(SEWA_DIRTY).length) renderAlloc(); } },
+    ok: items.length + ' harga sewa tersimpan, berlaku mulai ' + fmtPeriode(ym)
+  });
 }
 function exportSewa(opt) {
   opt = opt || {};
