@@ -229,7 +229,7 @@ body:not(.head) #btn-sewa-save,body.svc nav button[data-v]:not([data-v="alloc"])
 .kd-range{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-size:13px}
 .kd-range input[type=date]{width:auto}
 td.nw{white-space:nowrap}
-.btn.danger{background:#dc2626;color:#fff}.btn.danger:hover{background:#b91c1c}
+.btn.danger{background:#dc2626;color:#fff}body:not(.head) .head-only{display:none!important}.btn.danger:hover{background:#b91c1c}
 .kd-st{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;white-space:nowrap}
 .kd-st.s0{background:#eef1f4;color:#6b7280}.kd-st.s1{background:#fff4e5;color:#b45309}.kd-st.s2{background:#e8f0fe;color:#1d4ed8}.kd-st.s3{background:#e7f6ec;color:#15803d}
 tr.kd-open>td{background:#fafbfc}
@@ -1575,8 +1575,13 @@ body.viewer [data-edit]{display:none!important}
         </table></div>
       </div>
       <div id="al-hist" class="hidden">
+        <div class="btns head-only" style="margin:0 0 8px">
+          <button class="btn sec sm" style="margin:0" onclick="uhSelectAll()">Pilih semua yang tampil</button>
+          <button class="btn danger sm" style="margin:0" id="btn-uh-del" onclick="uhDelete()">Hapus yang dipilih</button>
+          <span class="muted" id="uh-info"></span>
+        </div>
         <div class="tablewrap"><table>
-          <thead><tr><th>Tanggal efektif</th><th>Kode</th><th>Perubahan</th><th>Dari</th><th>Ke</th><th>Catatan</th><th>Oleh / dicatat</th></tr></thead>
+          <thead><tr><th class="head-only" style="width:28px"></th><th>Tanggal efektif</th><th>Kode</th><th>Perubahan</th><th>Dari</th><th>Ke</th><th>Catatan</th><th>Oleh / dicatat</th></tr></thead>
           <tbody id="al-hist-body"></tbody>
         </table></div>
       </div>
@@ -5534,8 +5539,24 @@ function exportUnitCost() {
 }
 
 // ---------- RIWAYAT PEMINDAHAN UNIT ----------
+// Hapus riwayat pemindahan (Head): mis. tercatat karena admin salah ubah data unit
+let UH_SEL = new Set(), UH_SHOWN = [];
+function uhToggle(row, on) { if (on) UH_SEL.add(row); else UH_SEL.delete(row); renderUnitHist(); }
+function uhSelectAll() { const all = UH_SHOWN.length && UH_SHOWN.every(h => UH_SEL.has(h.Row)); UH_SHOWN.forEach(h => all ? UH_SEL.delete(h.Row) : UH_SEL.add(h.Row)); renderUnitHist(); }
+function uhInfo() { const el = $('uh-info'); if (el) el.textContent = UH_SEL.size ? UH_SEL.size + ' riwayat dipilih' : ''; }
+function uhDelete() {
+  const sel = (UC_HIST || []).filter(h => UH_SEL.has(h.Row));
+  if (!sel.length) return toast('Centang riwayat yang akan dihapus');
+  if (!confirm(`Hapus ${sel.length} riwayat pemindahan?\n\n${sel.slice(0, 8).map(h => `${h.Kode}: ${h.Perubahan} ${h.Dari || '-'} → ${h.Ke || '-'}`).join('\n')}${sel.length > 8 ? '\n...' : ''}\n\nHanya catatan riwayat yang dihapus. Data unit di sheet Buggy Allocation tidak berubah.`)) return;
+  const old = UC_HIST.slice(), items = sel.map(h => ({ Row: h.Row, Kode: h.Kode, Perubahan: h.Perubahan, Dari: h.Dari, Ke: h.Ke }));
+  bgPost('deleteUnitHistory', { items }, {
+    patch: () => { UC_HIST = UC_HIST.filter(h => !UH_SEL.has(h.Row)); UH_SEL = new Set(); renderUnitHist(); return () => { UC_HIST = old; renderUnitHist(); }; },
+    apply: r => { if (r && r.hist) { UC_HIST = r.hist; renderUnitHist(); } },
+    ok: sel.length + ' riwayat dihapus'
+  });
+}
 async function loadUnitHist() {
-  $('al-hist-body').innerHTML = '<tr><td colspan="7" class="muted">Memuat...</td></tr>';
+  $('al-hist-body').innerHTML = '<tr><td colspan="8" class="muted">Memuat...</td></tr>';
   try { UC_HIST = await apiGet({ action: 'unitHistory' }) || []; } catch (e) { UC_HIST = []; toast('Gagal: ' + e.message); }
   renderUnitHist();
 }
@@ -5544,11 +5565,14 @@ function renderUnitHist() {
   if (!UC_HIST) return;
   const q = $('al-cari').value.trim().toLowerCase(), fd = $('al-dept').value;
   const rows = UC_HIST.filter(h => (!q || [h.Kode, h.Jenis, h.Perubahan, h.Dari, h.Ke, h.Catatan, h.Oleh].join(' ').toLowerCase().includes(q)) && (!fd || h.Dari === fd || h.Ke === fd));
-  $('al-hist-body').innerHTML = rows.length ? rows.map(h => `<tr>
+  UH_SHOWN = rows;
+  uhInfo();
+  $('al-hist-body').innerHTML = rows.length ? rows.map(h => `<tr${UH_SEL.has(h.Row) ? ' style="background:#fdecec"' : ''}>
+    <td class="head-only"><input type="checkbox" ${UH_SEL.has(h.Row) ? 'checked' : ''} onchange="uhToggle(${Number(h.Row)}, this.checked)"></td>
     <td class="nw">${esc(fmtTgl(h.Tanggal_Efektif))}</td><td><span class="al-code">${esc(h.Kode)}</span><div class="al-sub">${esc(h.Jenis)}</div></td>
     <td>${/BAST/.test(h.Perubahan) ? `<span class="kd-st ${/pengembalian|dihapus/i.test(h.Perubahan) ? 's2' : 's1'}">${esc(h.Perubahan)}</span>` : esc(h.Perubahan)}</td><td>${esc(h.Dari) || '<span class="muted">-</span>'}</td><td><b>${esc(h.Ke) || '-'}</b></td>
     <td class="muted">${esc(h.Catatan) || '-'}</td><td class="muted">${esc(h.Oleh) || '-'}<div class="al-sub">${esc(h.Waktu)}</div></td>
-  </tr>`).join('') : '<tr><td colspan="7" class="muted">Belum ada riwayat. Riwayat tercatat otomatis setiap kali departemen, PIC, status, atau kondisi unit diubah dari aplikasi, dan setiap BAST serah terima / pengembalian.</td></tr>';
+  </tr>`).join('') : '<tr><td colspan="8" class="muted">Belum ada riwayat. Riwayat tercatat otomatis setiap kali departemen, PIC, status, atau kondisi unit diubah dari aplikasi, dan setiap BAST serah terima / pengembalian.</td></tr>';
 }
 
 
@@ -7010,7 +7034,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '3 Des 2026 · tarik data di latar belakang';
+const APP_VER = '3 Des 2026 · hapus riwayat pemindahan';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
