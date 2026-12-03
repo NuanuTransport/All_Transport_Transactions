@@ -4819,7 +4819,7 @@ function renderIncomeTrx(lang, fd, fsd, fs, fq) {
   const list = all.map(x => ({ x, r: byId[x.id] || null })).filter(({ x, r }) =>
     (r ? isLangsung(r) === lang : !lang) &&
     (!fd || (r && r.Divisi === fd)) && (!fsd || (r && r.Sumber_Data === fsd)) && (lang || !fs || (r && r.Status === fs)) &&
-    (!fq || [x.ket, r ? r.Pelanggan : '', r ? r.Sumber : IT_SRC[x.src] || x.src, fmtTgl(x.t)].join(' ').toLowerCase().includes(fq)));
+    (!fq || searchAlias([x.ket, r ? r.Pelanggan : '', r ? r.Sumber : IT_SRC[x.src] || x.src, fmtTgl(x.t), r ? r.No_SO || '' : '', r ? r.Detail_WO || '' : ''].join(' ')).includes(fq)));
   $('income-head').innerHTML = `<tr><th>Tanggal</th><th>Sumber</th><th>${lang ? 'Metode bayar' : 'Ditagihkan ke'}</th><th>Keterangan transaksi</th><th class="num">Nominal</th><th>${lang ? 'Rekap bulan' : 'Status tagihan'}</th><th></th></tr>`;
   const tot = list.reduce((a, o) => a + o.x.n, 0);
   $('ff-trxinfo').textContent = `${list.length.toLocaleString('id-ID')} transaksi · ${rp(tot)}`;
@@ -6966,7 +6966,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '2 Des 2026 · simpan harga sewa langsung';
+const APP_VER = '3 Des 2026 · Tyranno cash payment ke Personal';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
@@ -8094,7 +8094,12 @@ function rentRule(code, type, dept, status, ym) {
 // Satu halaman BOQ per departemen, format sama dengan sheet BOQ Rental EV. Unit dikelompokkan per jenis + harga.
 // Nama departemen disamakan dengan tagihan (RENT_ALLOC_ALIAS di Code.gs).
 const BOQ_DEPT_ALIAS = { 'LANDSCAPING': 'Landscape', 'NUANU EXPERIANCE': 'Nuanu Experience' };
-const boqDept = u => { const n = sewaDeptName(u); return BOQ_DEPT_ALIAS[n.toUpperCase()] || n; };
+// Tyranno yang dibayar pribadi (Pembayaran = Cash payment) ditagih ke Personal (sama dengan RENT_PERSONAL di Code.gs)
+const boqDept = u => {
+  const n = sewaDeptName(u), v = sewaVal(u);
+  if (avTypeName(u) === 'Tyranno' && /cash\s*payment/i.test(String(v.e && v.pay || '')) && n.toLowerCase() !== 'personal') return 'Personal';
+  return BOQ_DEPT_ALIAS[n.toUpperCase()] || n;
+};
 const BOQ_SUP = 'Ni Putu Angie Friska Nanda';
 const boqCat = type => ({ 'Bus': 'EV Bus Rental', 'Buggy': 'EV Buggy Rental', 'EV Bike / Motor': 'EV Bike Rental', 'Cooty / Skuter': 'EV Scooter Rental' })[alCat(type)] || 'EV Rental';
 // Requester terakhir & unit dikembalikan per departemen (dari tagihan Income, lewat backend boqInfo)
@@ -8951,7 +8956,18 @@ function incSearchText(r) {
     const t = String(j.tgl || '');
     parts.push(j.wo, j.unit, j.job, j.so || '', t, fmtTgl(t), t ? t.slice(8, 10) + '/' + t.slice(5, 7) + '/' + t.slice(0, 4) : '');
   });
-  return parts.join(' ').toLowerCase();
+  return searchAlias(parts.join(' '));
+}
+// Singkatan & nama lengkap pelanggan saling dikenali saat mencari (cari "NRE" juga menemukan "PT Nuanu Real Estate", dan sebaliknya)
+const SEARCH_ALIAS = [['nre', 'nuanu real estate'], ['ydsn', 'yayasan dana sosial nuanu'], ['brr', 'bedogoel'], ['bbr', 'bedogoel'], ['handara', 'bedogoel']];
+function searchAlias(t) {
+  t = String(t || '').toLowerCase();
+  const extra = [];
+  SEARCH_ALIAS.forEach(([a, b]) => {
+    if (new RegExp('\\b' + a + '\\b').test(t) && t.indexOf(b) < 0) extra.push(b);
+    if (t.indexOf(b) >= 0 && !new RegExp('\\b' + a + '\\b').test(t)) extra.push(a);
+  });
+  return extra.length ? t + ' ' + extra.join(' ') : t;
 }
 
 // Rincian pekerjaan per WO untuk income mekanik (disimpan di kolom Rincian saat Tarik Data)
