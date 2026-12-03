@@ -7003,7 +7003,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '3 Des 2026 · pelunasan taxi direct per trip';
+const APP_VER = '3 Des 2026 · catatan unit pengganti sementara';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
@@ -8152,6 +8152,15 @@ const dlBlob = (blob, name) => {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 };
+// Unit pengganti sementara (Rp 0) dari uraian tagihan: "[LV0-008] Buggy Cargo - temporary replacement for LV0-007, not charged"
+function rentTempList(uraians) {
+  const out = [];
+  (uraians || []).forEach(u => { const m = String(u || '').match(/^\[([^\]]+)\]\s*(.*?)\s*-\s*temporary replacement for ([^,]+)/i); if (m) out.push({ code: m[1], type: avTypeName({ Type: m[2] }), orig: m[3].trim() }); });
+  return out;
+}
+const incTempList = row => { try { return rentTempList((JSON.parse(row.Rincian || '{}').items || []).map(i => i.Uraian)); } catch (e) { return []; } };
+const rentTempNoteEn = list => list.length ? 'Note: ' + list.map(t => `${t.code} (${t.type}) is a temporary replacement unit for ${t.orig} while ${t.orig} is under repair`).join('; ') + '. The temporary replacement unit is provided free of charge; no rental fee or additional charge applies to it.' : '';
+const rentTempNoteId = list => list.length ? 'Catatan: ' + list.map(t => `${t.code} (${t.type}) adalah unit pengganti sementara untuk ${t.orig} yang sedang diperbaiki`).join('; ') + '. Unit pengganti sementara tidak dikenakan biaya sewa maupun biaya tambahan.' : '';
 // Satu halaman BOQ (A4) untuk satu departemen. items: [{cat, type, harga, pay, codes, qty?, total?, desc?, ret?, adj?}]
 function boqPageHtml(dept, ym, items, req) {
   const [yy, mm] = ym.split('-').map(Number);
@@ -8179,7 +8188,7 @@ function boqPageHtml(dept, ym, items, req) {
       ${items.map((x, i) => `<tr><td class="c">${i + 1}</td><td>${esc(x.cat)}</td><td>${desc(x)}${(x.codes || []).length ? `<div class="rs-codes">Code: ${esc(x.codes.join(', '))}${mixed && x.pay ? ' &middot; ' + esc(x.pay) : ''}</div>` : ''}</td><td class="n">${x.adj ? '' : qty(x)}</td><td>${x.adj ? '' : 'Unit'}</td><td class="n">${x.adj ? '' : rp(x.harga)}</td><td class="n">${rp(tot(x))}</td></tr>`).join('')}
       <tr class="st"><td colspan="6" style="text-align:right">Grand Total</td><td class="n">${rp(total)}</td></tr>
       </tbody></table>
-      <div class="rs-foot"><b>Payment:</b> ${mixed ? pays.map(p => esc(payTxt(p))).join('; ') + ' (per unit as noted above)' : esc(payTxt(pays[0]))}.<br>Notes: flat monthly rental, excluding tax. Units returned before the end of the month are billed for the full month.</div>
+      <div class="rs-foot"><b>Payment:</b> ${mixed ? pays.map(p => esc(payTxt(p))).join('; ') + ' (per unit as noted above)' : esc(payTxt(pays[0]))}.<br>Notes: flat monthly rental, excluding tax. Units returned before the end of the month are billed for the full month.${items.some(x => x.temp) ? '<br><b>' + esc(rentTempNoteEn(items.filter(x => x.temp).map(x => ({ code: x.codes[0], type: x.type || x.cat, orig: x.temp })))) + '</b>' : ''}</div>
       <div class="bq-sign">
         <div>Service Provider<div class="sig-box">${EXT_SUP_SVG}</div><div class="nm">${esc(BOQ_SUP)}</div>Supervisor Transport</div>
         <div>Requester<div class="sig-box"></div><div class="nm">${req ? esc(req) : '&nbsp;'}</div>${esc(dept)}</div>
@@ -8319,7 +8328,7 @@ function boqItemsFromIncome(x) {
     const T = Number(it.Total) || 0, H = Number(it.Harga) || 0, Q = Number(it.Qty) || 0;
     if (it.Kategori === 'Penyesuaian') { if (T) out.push({ cat: 'Adjustment', desc: rsClean(it.Uraian), harga: H, total: T, codes: rsCodes(it.Uraian), adj: true }); return; }
     const tm = String(it.Uraian || '').match(/^\[([^\]]+)\]\s*(.*?)\s*-\s*temporary replacement for ([^,]+)/i);
-    if (tm) { out.push({ cat: boqCat(tm[2]), desc: `Period ${fmtPeriodeEn(BT.ym || $('rc-periode').value)}, ${avTypeName({ Type: tm[2] })}, temporary replacement for ${tm[3]} (under repair), not charged`, harga: 0, qty: 1, total: 0, codes: [tm[1]] }); return; }
+    if (tm) { out.push({ temp: tm[3].trim(), type: avTypeName({ Type: tm[2] }), cat: boqCat(tm[2]), desc: `Period ${fmtPeriodeEn(BT.ym || $('rc-periode').value)}, ${avTypeName({ Type: tm[2] })}, temporary replacement for ${tm[3]} (under repair), not charged`, harga: 0, qty: 1, total: 0, codes: [tm[1]] }); return; }
     if (!T) return;
     const m = String(it.Uraian || '').match(/^\[([^\]]+)\]\s*(.*?)(\s*\((Cost transfer|Cash payment|Cash transfer)\))?(\s*-\s*returned.*)?$/i);
     if (m) {
@@ -8937,6 +8946,7 @@ function renderRentSubs() {
           </tbody>
         </table></div>
         ${adj.length ? `<div class="muted" style="margin-top:8px"><b>Riwayat penyesuaian:</b> ${adj.map(a => `${esc(fmtTgl(a.Tanggal))} ${esc(a.Unit_Code)} ${esc(String(a.Jenis).toLowerCase())}${a.Unit_Pengganti ? ' → ' + esc(a.Unit_Pengganti) : ''}`).join('; ')}</div>` : ''}
+        ${incTempList(x.row).length ? `<div class="hint" style="margin-top:8px">${esc(rentTempNoteId(incTempList(x.row)))}</div>` : ''}
         ${x.requester && x.requester.toUpperCase() !== String(x.dept).toUpperCase() ? `<div class="muted" style="margin-top:4px">Requester: ${esc(x.requester)}</div>` : ''}
         <div class="btns" style="margin-top:8px">
           <button class="btn sec sm" style="margin:0" onclick="openJcPick('${esc(x.row.Income_ID)}')">Job Completion</button>
@@ -8998,7 +9008,7 @@ async function rsPdf(onlyDept) {
       <table class="rs-tbl"><thead>${H}</thead><tbody>
         ${x.items.map(i => `<tr><td>${esc(i.adj ? 'Adjustment' : i.type)}</td><td>${esc(i.desc)}${i.codes.length ? `<div class="rs-codes">${esc(i.codes.join(', '))}</div>` : ''}</td><td class="n">${i.adj ? '' : i.qty}</td><td class="n">${i.adj ? '' : rp(i.harga)}</td><td class="n">${rp(i.total)}</td></tr>`).join('')}
         <tr class="st"><td colspan="2">Subtotal ${esc(x.dept)}</td><td class="n">${nUnits(x)}</td><td></td><td class="n">${rp(x.total)}</td></tr>
-      </tbody></table>`).join('')}
+      </tbody></table>${incTempList(x.row).length ? `<div class="rs-foot" style="margin-top:4px"><b>${esc(rentTempNoteEn(incTempList(x.row)))}</b></div>` : ''}`).join('')}
     <div class="rs-foot">Source: EV rental BOQ per department and rental adjustments (damaged / returned / replaced units). Amounts per month, excluding tax.</div>
   </div>`;
   setPageSize('A4 portrait');
@@ -10089,7 +10099,7 @@ async function printRentJC(all) {
     </table>
     <div class="inv-end">
       <div class="inv-words">Amount in words: <i>${esc(amountWords(total))}</i></div>
-      <div class="inv-note">${esc(NOTE_RENT)}</div>
+      <div class="inv-note">${esc(NOTE_RENT)}${rentTempList(rows.map(r => r.Uraian)).length ? '<br><b>' + esc(rentTempNoteEn(rentTempList(rows.map(r => r.Uraian)))) + '</b>' : ''}</div>
       ${jcSign('RENT', req || dept)}
       <div class="p-foot">Printed ${esc(printedAt())} &middot; Data source: Bill of Quantities (EV rental)</div>
     </div>`;
