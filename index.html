@@ -1094,7 +1094,7 @@ body.viewer [data-edit]{display:none!important}
       <div class="hint">Catat unit sewa yang rusak, dikembalikan, atau diganti. Tagihan rental dihitung ulang otomatis setelah disimpan.</div>
       <details class="guide" open><summary>Cara hitung</summary><div><b>Mulai November 2026:</b> tagihan sewa dihitung dari sheet Buggy Allocation + harga di Alokasi EV &gt; Harga sewa, flat per bulan. Unit yang dikembalikan / rusak sebelum akhir bulan tetap ditagih penuh bulan itu; bulan berikutnya tidak ditagih setelah unit dihapus dari departemen di sheet alokasi. Unit pengganti (Rusak - diganti) mulai ditagih bulan berikutnya.<br><b>Sampai Oktober 2026</b>: unit & jumlah dari BOQ, harga dirapikan sesuai aturan tarif (buggy 7.500.000, Luna & Oshom 8.000.000, EVM-001 8.500.000, unit gratis tidak ditagih). Penyesuaian juga flat: bulan kejadian tetap ditagih penuh, unit lama berhenti ditagih bulan berikutnya, unit pengganti mulai ditagih bulan berikutnya.</div></details>
       <div class="row4">
-        <div><label>Tanggal rusak / dikembalikan</label><input type="date" id="ra-tgl"></div>
+        <div><label id="ra-tgl-lbl">Tanggal rusak / dikembalikan</label><input type="date" id="ra-tgl"></div>
         <div><label>Departemen</label><input type="text" id="ra-dept" list="ra-dept-list" placeholder="Mis. IT, Landscape"></div>
         <div><label>Kode unit</label><input type="text" id="ra-unit" placeholder="Mis. VFL-008"></div>
         <div><label>Jenis</label>
@@ -1102,6 +1102,7 @@ body.viewer [data-edit]{display:none!important}
             <option>Rusak</option>
             <option>Dikembalikan</option>
             <option value="Rusak - diganti">Rusak - diganti unit lain</option>
+            <option value="Pengganti sementara">Pengganti sementara (unit asli diperbaiki)</option>
           </select>
         </div>
       </div>
@@ -1109,7 +1110,8 @@ body.viewer [data-edit]{display:none!important}
       <div class="row4">
         <div><label>Harga unit / bulan (opsional)</label><input type="text" id="ra-harga" class="money" inputmode="numeric" placeholder="Otomatis bila kode ada di BOQ" autocomplete="off"></div>
         <div class="ra-ganti hidden"><label>Kode unit pengganti</label><input type="text" id="ra-ganti" placeholder="Mis. TYR-020"></div>
-        <div class="ra-ganti hidden"><label>Harga pengganti / bulan (opsional)</label><input type="text" id="ra-ganti-harga" class="money" inputmode="numeric" placeholder="Sama dengan unit lama" autocomplete="off"></div>
+        <div class="ra-temp hidden"><label>Sampai (opsional)</label><input type="date" id="ra-sampai" title="Kosongkan bila unit pengganti masih dipakai"></div>
+        <div class="ra-ganti ra-noTemp hidden"><label>Harga pengganti / bulan (opsional)</label><input type="text" id="ra-ganti-harga" class="money" inputmode="numeric" placeholder="Sama dengan unit lama" autocomplete="off"></div>
         <div><label>Catatan (opsional)</label><input type="text" id="ra-cat" placeholder="Mis. ban pecah, dikirim ke bengkel"></div>
       </div>
       <button class="btn" id="btn-ra" onclick="addRentalAdj()">Simpan Penyesuaian</button>
@@ -4690,8 +4692,11 @@ async function loadIncome() {
 let RENT_ADJ = [];
 
 function applyRaJenis() {
-  const ganti = $('ra-jenis').value === 'Rusak - diganti';
-  document.querySelectorAll('.ra-ganti').forEach(el => el.classList.toggle('hidden', !ganti));
+  const j = $('ra-jenis').value, temp = j === 'Pengganti sementara', ganti = j === 'Rusak - diganti' || temp;
+  document.querySelectorAll('.ra-ganti').forEach(el => el.classList.toggle('hidden', !ganti || (temp && el.classList.contains('ra-noTemp'))));
+  document.querySelectorAll('.ra-temp').forEach(el => el.classList.toggle('hidden', !temp));
+  $('ra-tgl-lbl').textContent = temp ? 'Mulai dipinjamkan' : 'Tanggal rusak / dikembalikan';
+  $('ra-unit').placeholder = temp ? 'Unit asli yang diperbaiki, mis. LV0-007' : 'Mis. VFL-008';
 }
 
 function renderRentalAdj() {
@@ -4699,7 +4704,7 @@ function renderRentalAdj() {
   $('ra-dept-list').innerHTML = depts.map(d => `<option value="${esc(d)}">`).join('');
   $('ra-body').innerHTML = RENT_ADJ.length ? RENT_ADJ.map(a => `<tr>
       <td class="nw">${esc(fmtTgl(a.Tanggal))}</td><td>${esc(a.Department)}</td><td>${esc(a.Unit_Code)}</td><td>${esc(a.Jenis)}</td>
-      <td>${a.Unit_Pengganti ? esc(a.Unit_Pengganti) + (a.Harga_Pengganti ? '<div class="muted">' + rp(a.Harga_Pengganti) + '/bln</div>' : '') : '<span class="muted">-</span>'}</td>
+      <td>${a.Unit_Pengganti ? esc(a.Unit_Pengganti) + (a.Jenis === 'Pengganti sementara' ? '<div class="muted">tidak ditagih' + (a.Sampai ? ' s/d ' + esc(fmtTgl(a.Sampai)) : '') + '</div>' : a.Harga_Pengganti ? '<div class="muted">' + rp(a.Harga_Pengganti) + '/bln</div>' : '') : '<span class="muted">-</span>'}</td>
       <td>${esc(a.Catatan) || '<span class="muted">-</span>'}</td>
       <td><button class="btn sec sm" onclick="delRentalAdj('${esc(a.Adj_ID)}')">Hapus</button></td>
     </tr>`).join('') : '<tr><td colspan="7" class="muted">Belum ada penyesuaian</td></tr>';
@@ -4724,15 +4729,18 @@ async function addRentalAdj() {
     Harga_Unit: toNum($('ra-harga').value),
     Unit_Pengganti: $('ra-ganti').value.trim(),
     Harga_Pengganti: toNum($('ra-ganti-harga').value),
-    Catatan: $('ra-cat').value.trim()
+    Catatan: $('ra-cat').value.trim(),
+    Sampai: $('ra-sampai').value
   };
   const miss = [];
   if (!d.Tanggal) miss.push('tanggal');
   if (!d.Department) miss.push('departemen');
   if (!d.Unit_Code) miss.push('kode unit');
-  if (d.Jenis === 'Rusak - diganti' && !d.Unit_Pengganti) miss.push('kode unit pengganti');
+  if ((d.Jenis === 'Rusak - diganti' || d.Jenis === 'Pengganti sementara') && !d.Unit_Pengganti) miss.push('kode unit pengganti');
   if (miss.length) return toast('Belum diisi: ' + miss.join(', '));
-  let msg = `${d.Unit_Code} (${d.Department}) ${d.Jenis.toLowerCase()} tanggal ${fmtTgl(d.Tanggal)}.\nUnit berhenti ditagih mulai tanggal tsb.`;
+  let msg = d.Jenis === 'Pengganti sementara'
+    ? `${d.Unit_Pengganti} dipinjamkan ke ${d.Department} sebagai pengganti sementara ${d.Unit_Code} mulai ${fmtTgl(d.Tanggal)}${d.Sampai ? ' s/d ' + fmtTgl(d.Sampai) : ''}.\n${d.Unit_Code} tetap ditagih, ${d.Unit_Pengganti} tidak ditagih (Rp 0) dan tercantum di BOQ sebagai temporary replacement.`
+    : `${d.Unit_Code} (${d.Department}) ${d.Jenis.toLowerCase()} tanggal ${fmtTgl(d.Tanggal)}.\nUnit berhenti ditagih mulai tanggal tsb.`;
   if (d.Jenis === 'Rusak - diganti') msg += `\nUnit pengganti ${d.Unit_Pengganti} ditagih mulai tanggal tsb.`;
   if (!confirm(msg + '\n\nSimpan dan hitung ulang tagihan rental?')) return;
   const b = $('btn-ra');
@@ -4742,7 +4750,7 @@ async function addRentalAdj() {
     RENT_ADJ = res.adj || [];
     setIncome(res.income);
     renderRentalAdj();
-    ['ra-unit', 'ra-harga', 'ra-ganti', 'ra-ganti-harga', 'ra-cat'].forEach(i => $(i).value = '');
+    ['ra-unit', 'ra-harga', 'ra-ganti', 'ra-ganti-harga', 'ra-cat', 'ra-sampai'].forEach(i => $(i).value = '');
     toast('Penyesuaian tersimpan, tagihan rental dihitung ulang');
   } catch (e) {
     toast('Gagal: ' + e.message);
@@ -6966,7 +6974,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '3 Des 2026 · Tyranno cash payment ke Personal';
+const APP_VER = '3 Des 2026 · unit pengganti sementara';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
@@ -8223,6 +8231,8 @@ function boqItemsFromIncome(x) {
   (d.items || []).forEach(it => {
     const T = Number(it.Total) || 0, H = Number(it.Harga) || 0, Q = Number(it.Qty) || 0;
     if (it.Kategori === 'Penyesuaian') { if (T) out.push({ cat: 'Adjustment', desc: rsClean(it.Uraian), harga: H, total: T, codes: rsCodes(it.Uraian), adj: true }); return; }
+    const tm = String(it.Uraian || '').match(/^\[([^\]]+)\]\s*(.*?)\s*-\s*temporary replacement for ([^,]+)/i);
+    if (tm) { out.push({ cat: boqCat(tm[2]), desc: `Period ${fmtPeriodeEn(BT.ym || $('rc-periode').value)}, ${avTypeName({ Type: tm[2] })}, temporary replacement for ${tm[3]} (under repair), not charged`, harga: 0, qty: 1, total: 0, codes: [tm[1]] }); return; }
     if (!T) return;
     const m = String(it.Uraian || '').match(/^\[([^\]]+)\]\s*(.*?)(\s*\((Cost transfer|Cash payment|Cash transfer)\))?(\s*-\s*returned.*)?$/i);
     if (m) {
