@@ -1079,6 +1079,7 @@ body.viewer [data-edit]{display:none!important}
         <div class="ctrl" style="display:flex;gap:8px;flex-wrap:wrap">
           <input type="text" id="rs-cari" placeholder="Cari departemen / kode unit" oninput="renderRentSubs()" style="width:auto;min-width:200px">
           <button class="btn" style="margin:0" onclick="openBoqTtd()">BOQ untuk TTD</button>
+          <button class="btn sec" style="margin:0" onclick="document.getElementById('ra-card').scrollIntoView({ behavior: 'smooth', block: 'start' })">Penyesuaian Rental</button>
           <button class="btn sec" style="margin:0" id="btn-rs-pdf" onclick="rsPdf()">Download PDF</button>
           <button class="btn sec" style="margin:0" onclick="exportRentSubs()">Download Excel</button>
         </div>
@@ -2854,7 +2855,7 @@ async function apiPost(action, data) {
 // ---------- SIMPAN DI BELAKANG LAYAR ----------
 // Perubahan langsung tampil di layar (tidak menunggu server). Pengiriman ke server berjalan di belakang layar,
 // berurutan. Bila server menolak, tampilan dikembalikan dan muncul pesan gagal.
-let BG_N = 0, BG_LAST = Promise.resolve();
+let BG_N = 0, BG_LAST = Promise.resolve(), SYNC_BUSY = false;
 function bgPill() {
   let el = $('bg-pill');
   if (!el) {
@@ -2862,8 +2863,11 @@ function bgPill() {
     el.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:9999;background:#14532d;color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.18);display:none';
     document.body.appendChild(el);
   }
-  el.textContent = BG_N > 1 ? `Menyimpan ${BG_N} perubahan...` : 'Menyimpan...';
-  el.style.display = BG_N > 0 ? 'block' : 'none';
+  const t = [];
+  if (SYNC_BUSY) t.push('Menarik data di latar belakang...');
+  if (BG_N > 0) t.push(BG_N > 1 ? `Menyimpan ${BG_N} perubahan...` : 'Menyimpan...');
+  el.textContent = t.join(' · ');
+  el.style.display = t.length ? 'block' : 'none';
 }
 function bgPost(action, data, opt) {
   opt = opt || {};
@@ -4968,20 +4972,23 @@ function renderIncome() {
     : '<tr><td colspan="7" class="muted">Tidak ada data</td></tr>';
 }
 
-async function syncIncome() {
+// Tarik Data berjalan di latar belakang: tombol langsung kembali, aplikasi tetap bisa dipakai, hasil tampil otomatis saat selesai
+function syncIncome() {
+  if (SYNC_BUSY) return toast('Tarik data masih berjalan di latar belakang');
+  SYNC_BUSY = true; bgPill();
   const btns = [...document.querySelectorAll('[data-sync]')];
-  btns.forEach(b => { b._t = b._t || b.textContent; b.disabled = true; b.textContent = 'Menarik data...'; });
-  try {
-    setIncome(await apiPost('syncIncome', {}));
-    IT = null; if (INC_VIEW === 'trx') itLoad();
+  btns.forEach(b => { b._t = b._t || b.textContent; b.textContent = 'Menarik data...'; b.classList.add('busy'); });
+  toast('Tarik data dimulai. Aplikasi tetap bisa dipakai, hasilnya tampil otomatis.');
+  const run = apiPost('syncIncome', {});
+  BG_LAST = BG_LAST.then(() => run).catch(() => {});   // simpanan berikutnya menunggu tarik data selesai (tampilan tetap langsung berubah)
+  run.then(res => {
+    setIncome(res);
+    IT = null; if (INC_VIEW === 'trx' && CUR_VIEW === 'income') itLoad();
     const s = LAST_SYNC || {};
     const gagal = (s.sumber || []).filter(x => !x.ok).length;
-    toast(gagal ? `Selesai, ${gagal} sumber gagal ditarik. Lihat keterangan di atas.` : `Data ditarik: baru ${s.baru}, diperbarui ${s.diperbarui}`);
-  } catch (e) {
-    toast('Gagal: ' + e.message);
-  } finally {
-    btns.forEach(b => { b.disabled = false; b.textContent = b._t; });
-  }
+    toast(gagal ? `Tarik data selesai, ${gagal} sumber gagal ditarik. Lihat keterangan di Tarik Data.` : `Tarik data selesai: baru ${s.baru}, diperbarui ${s.diperbarui}`);
+  }).catch(e => toast('Tarik data gagal: ' + e.message))
+    .finally(() => { SYNC_BUSY = false; bgPill(); btns.forEach(b => { b.textContent = b._t; b.classList.remove('busy'); }); });
 }
 
 // Isian otomatis saat sumber tertentu dipilih (divisi, pelanggan, status, keterangan).
@@ -7003,7 +7010,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '3 Des 2026 · catatan unit pengganti sementara';
+const APP_VER = '3 Des 2026 · tarik data di latar belakang';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
