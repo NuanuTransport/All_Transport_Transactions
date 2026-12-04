@@ -229,7 +229,7 @@ body:not(.head) #btn-sewa-save,body.svc nav button[data-v]:not([data-v="alloc"])
 .kd-range{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-size:13px}
 .kd-range input[type=date]{width:auto}
 td.nw{white-space:nowrap}
-.btn.danger{background:#dc2626;color:#fff}body:not(.head) .head-only{display:none!important}.btn.danger:hover{background:#b91c1c}
+.btn.danger{background:#dc2626;color:#fff}.drc{cursor:pointer}.drc:hover{background:#f3faf6}tr.drc:hover td{background:#f3faf6}.kpi.drc:hover,.stat.drc:hover{box-shadow:0 0 0 2px #bfe3cc inset}td.drc:hover{text-decoration:underline}body:not(.head) .head-only{display:none!important}.btn.danger:hover{background:#b91c1c}
 .kd-st{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;white-space:nowrap}
 .kd-st.s0{background:#eef1f4;color:#6b7280}.kd-st.s1{background:#fff4e5;color:#b45309}.kd-st.s2{background:#e8f0fe;color:#1d4ed8}.kd-st.s3{background:#e7f6ec;color:#15803d}
 tr.kd-open>td{background:#fafbfc}
@@ -1760,10 +1760,10 @@ body.viewer [data-edit]{display:none!important}
     <div class="subnav dv-tabs" id="dash-dvtabs"></div>
     <div id="dash-dv" class="hidden"></div>
     <div class="stats kpis">
-      <div class="stat kpi kpi-inc"><div class="kpi-ic" style="background:#e7f6ec;color:#15803d"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M16 7.5c0-1.9-1.8-3-4-3s-4 1.1-4 3 1.8 2.6 4 3 4 1.2 4 3.2-1.8 3.3-4 3.3-4-1.3-4-3.3"/></svg></div><div class="kpi-b"><div class="l">Income sudah dibayar</div><div class="v pos" id="r-income">-</div><div class="d" id="r-income-d"></div></div><svg class="spark" id="sp-inc" viewBox="0 0 100 32" preserveAspectRatio="none" style="color:#15803d"></svg></div>
-      <div class="stat kpi kpi-piu"><div class="kpi-ic" style="background:#fff7ed;color:#c2410c"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v4M12 17.5v.5"/></svg></div><div class="kpi-b"><div class="l">Belum dibayar</div><div class="v" id="r-piutang">-</div><div class="d" id="r-piutang-d"></div></div><svg class="spark" id="sp-piu" viewBox="0 0 100 32" preserveAspectRatio="none" style="color:#c2410c"></svg></div>
-      <div class="stat kpi kpi-exp"><div class="kpi-ic" style="background:#fef2f2;color:#dc2626"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/></svg></div><div class="kpi-b"><div class="l">Pengeluaran</div><div class="v" id="r-expense">-</div><div class="d" id="r-expense-d"></div></div><svg class="spark" id="sp-exp" viewBox="0 0 100 32" preserveAspectRatio="none" style="color:#dc2626"></svg></div>
-      <div class="stat kpi kpi-net"><div class="kpi-ic" style="background:#eef2ff;color:#4f46e5"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><div class="kpi-b"><div class="l">Selisih (income - pengeluaran)</div><div class="v" id="r-net">-</div><div class="d" id="r-net-d"></div></div><svg class="spark" id="sp-net" viewBox="0 0 100 32" preserveAspectRatio="none" style="color:#4f46e5"></svg></div>
+      <div class="stat kpi kpi-inc drc" onclick="drMain('paid')" title="Klik untuk melihat daftar data"><div class="kpi-ic" style="background:#e7f6ec;color:#15803d"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M16 7.5c0-1.9-1.8-3-4-3s-4 1.1-4 3 1.8 2.6 4 3 4 1.2 4 3.2-1.8 3.3-4 3.3-4-1.3-4-3.3"/></svg></div><div class="kpi-b"><div class="l">Income sudah dibayar</div><div class="v pos" id="r-income">-</div><div class="d" id="r-income-d"></div></div><svg class="spark" id="sp-inc" viewBox="0 0 100 32" preserveAspectRatio="none" style="color:#15803d"></svg></div>
+      <div class="stat kpi kpi-piu drc" onclick="drMain('unpaid')" title="Klik untuk melihat daftar data"><div class="kpi-ic" style="background:#fff7ed;color:#c2410c"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v4M12 17.5v.5"/></svg></div><div class="kpi-b"><div class="l">Belum dibayar</div><div class="v" id="r-piutang">-</div><div class="d" id="r-piutang-d"></div></div><svg class="spark" id="sp-piu" viewBox="0 0 100 32" preserveAspectRatio="none" style="color:#c2410c"></svg></div>
+      <div class="stat kpi kpi-exp drc" onclick="drMain('exp')" title="Klik untuk melihat daftar data"><div class="kpi-ic" style="background:#fef2f2;color:#dc2626"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/></svg></div><div class="kpi-b"><div class="l">Pengeluaran</div><div class="v" id="r-expense">-</div><div class="d" id="r-expense-d"></div></div><svg class="spark" id="sp-exp" viewBox="0 0 100 32" preserveAspectRatio="none" style="color:#dc2626"></svg></div>
+      <div class="stat kpi kpi-net drc" onclick="drMain('all')" title="Klik untuk melihat daftar data"><div class="kpi-ic" style="background:#eef2ff;color:#4f46e5"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><div class="kpi-b"><div class="l">Selisih (income - pengeluaran)</div><div class="v" id="r-net">-</div><div class="d" id="r-net-d"></div></div><svg class="spark" id="sp-net" viewBox="0 0 100 32" preserveAspectRatio="none" style="color:#4f46e5"></svg></div>
     </div>
     <div class="warn-text" id="r-prwait" style="margin:-6px 0 12px"></div>
 
@@ -2675,6 +2675,20 @@ body.viewer [data-edit]{display:none!important}
   </div>
 </div>
 
+<div class="modal hidden" id="dr-modal" style="z-index:60" onclick="if (event.target === this) closeDrill()">
+  <div class="modal-box" style="max-width:1100px">
+    <div class="modal-head">
+      <div><b id="dr-title">Daftar data</b><div class="muted" id="dr-sub"></div></div>
+      <div class="btns" style="margin:0"><button class="btn sec sm" style="margin:0" onclick="drExcel()">Download Excel</button><button class="btn sec sm" style="margin:0" onclick="closeDrill()">Tutup</button></div>
+    </div>
+    <input type="text" id="dr-q" placeholder="Cari keterangan, pelanggan, kategori, no SO / PO..." oninput="drRender()" autocomplete="off" style="margin:8px 0">
+    <div class="tablewrap" style="max-height:62vh;overflow:auto">
+      <table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Divisi</th><th>Sumber / kategori</th><th>Keterangan</th><th>Status</th><th class="num">Nominal</th></tr></thead>
+      <tbody id="dr-body"><tr><td colspan="7" class="muted">Memuat...</td></tr></tbody></table>
+    </div>
+  </div>
+</div>
+
 <div id="print-area"></div>
 <div class="toast" id="toast"></div>
 
@@ -3188,20 +3202,21 @@ async function divPanel(boxId, div, periode) {
   const src = Object.entries(d.sum.sumber).sort((a, b) => b[1].t - a[1].t), kat = Object.entries(d.sum.kategori).sort((a, b) => b[1].t - a[1].t);
   const chartId = boxId + '-chart';
   const tbl = (head, rows, empty) => rows.length ? `<div class="tablewrap"><table><thead><tr>${head}</tr></thead><tbody>${rows.join('')}</tbody></table></div>` : `<div class="muted" style="padding:8px 0">${empty}</div>`;
+  const dj = esc(JSON.stringify(div)), dp = esc(JSON.stringify(periode));
   box.innerHTML = `
     <div class="stats">
-      <div class="stat"><div class="l">Income dibayar · ${esc(fmtPeriode(periode))}</div><div class="v pos">${rp(x.income)}</div></div>
-      <div class="stat"><div class="l">Belum dibayar · ${esc(fmtPeriode(periode))}</div><div class="v">${rp(x.piutang)}</div><div class="muted">semua periode: ${rp(d.unpaidTotal)} (${d.unpaidN} tagihan)</div></div>
-      <div class="stat"><div class="l">Pengeluaran · ${esc(fmtPeriode(periode))}</div><div class="v neg">${rp(x.expense)}</div><div class="muted">CA, PR/PO, store, WO departemen</div></div>
-      <div class="stat"><div class="l">Laba kotor</div><div class="v" style="color:${net < 0 ? '#dc2626' : '#15803d'}">${rp(net)}</div><div class="muted">income − pengeluaran</div></div>
+      <div class="stat drc" onclick="drDv(${dj}, ${dp}, 'paid')"><div class="l">Income dibayar · ${esc(fmtPeriode(periode))}</div><div class="v pos">${rp(x.income)}</div></div>
+      <div class="stat drc" onclick="drDv(${dj}, ${dp}, 'unpaid')"><div class="l">Belum dibayar · ${esc(fmtPeriode(periode))}</div><div class="v">${rp(x.piutang)}</div><div class="muted">semua periode: ${rp(d.unpaidTotal)} (${d.unpaidN} tagihan)</div></div>
+      <div class="stat drc" onclick="drDv(${dj}, ${dp}, 'exp')"><div class="l">Pengeluaran · ${esc(fmtPeriode(periode))}</div><div class="v neg">${rp(x.expense)}</div><div class="muted">CA, PR/PO, store, WO departemen</div></div>
+      <div class="stat drc" onclick="drDv(${dj}, ${dp}, 'all')"><div class="l">Laba kotor</div><div class="v" style="color:${net < 0 ? '#dc2626' : '#15803d'}">${rp(net)}</div><div class="muted">income − pengeluaran</div></div>
     </div>
     <div class="card"><h2>${esc(dvLbl(div))} · 6 bulan terakhir</h2><div class="chart-box" id="${chartId}" style="height:260px"></div></div>
     <div class="dv-grid">
       <div class="card"><h2>Aktivitas & income per sumber</h2><div class="muted">${esc(fmtPeriode(periode))}</div>
         ${src.length ? `<div class="dv-ops">${src.slice(0, 6).map(([k, v]) => `<div><b>${Number(v.n || 0).toLocaleString('id-ID')}</b><span>${esc(DV_SRC_UNIT(k))} · ${esc(k)}</span></div>`).join('')}</div>` : ''}
-        ${tbl('<th>Sumber</th><th class="num">Transaksi</th><th class="num">Nominal</th>', src.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.n}</td><td class="num">${rp(v.t)}</td></tr>`), 'Belum ada income bulan ini.')}</div>
+        ${tbl('<th>Sumber</th><th class="num">Transaksi</th><th class="num">Nominal</th>', src.map(([k, v]) => `<tr class="drc" onclick="drDv(${dj}, ${dp}, 'inc', { label: 'Income ' + ${esc(JSON.stringify(k))}, where: r => r.kat === ${esc(JSON.stringify(k))} })"><td>${esc(k)}</td><td class="num">${v.n}</td><td class="num">${rp(v.t)}</td></tr>`), 'Belum ada income bulan ini.')}</div>
       <div class="card"><h2>Pengeluaran per kategori</h2><div class="muted">${esc(fmtPeriode(periode))}</div>
-        ${tbl('<th>Kategori</th><th class="num">Baris</th><th class="num">Nominal</th>', kat.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.n}</td><td class="num">${rp(v.t)}</td></tr>`), 'Belum ada pengeluaran bulan ini.')}</div>
+        ${tbl('<th>Kategori</th><th class="num">Baris</th><th class="num">Nominal</th>', kat.map(([k, v]) => `<tr class="drc" onclick="drDv(${dj}, ${dp}, 'exp', { label: 'Pengeluaran ' + ${esc(JSON.stringify(k))}, where: r => r.kat === ${esc(JSON.stringify(k))} })"><td>${esc(k)}</td><td class="num">${v.n}</td><td class="num">${rp(v.t)}</td></tr>`), 'Belum ada pengeluaran bulan ini.')}</div>
     </div>
     <div class="dv-grid">
       <div class="card"><div class="card-head"><div><h2>Tagihan belum dibayar</h2><div class="muted">${d.unpaidN} tagihan · ${rp(d.unpaidTotal)} · terlama di atas</div></div><button class="btn sec sm" style="margin:0" onclick="show('income')">Buka Income</button></div>
@@ -3218,7 +3233,8 @@ async function divPanel(boxId, div, periode) {
       { label: 'Pengeluaran', color: C.exp, data: m.map(v => v.expense) }
     ],
     tipTitle: i => fmtPeriode(m[i].ym),
-    tipFooter: i => 'Laba kotor: <b>' + rp(m[i].income + m[i].piutang - m[i].expense) + '</b>'
+    tipFooter: i => 'Laba kotor: <b>' + rp(m[i].income + m[i].piutang - m[i].expense) + '</b>',
+    onClick: i => drDv(div, m[i].ym, 'all')
   });
 }
 
@@ -7034,7 +7050,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '4 Des 2026 · BOQ rental TTD Pak Agus';
+const APP_VER = '4 Des 2026 · klik dashboard tampilkan daftar data';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
@@ -11293,19 +11309,20 @@ function crRender() {
   document.querySelectorAll('#cr-tabs button').forEach(b => b.classList.toggle('active', b.dataset.t === CR_TAB));
   const { bk, I, E, paid } = crData();
   if (CR_G === 'd' && bk.length > 93) { $('cr-body').innerHTML = '<div class="warn-text">Tampilan harian maksimal 3 bulan. Pilih mingguan / bulanan atau persingkat periode.</div>'; $('box-cr').innerHTML = ''; return; }
-  const stat = (l, v, c, sub) => `<div class="stat"><div class="l">${l}</div><div class="v ${c || ''}">${v}</div>${sub ? `<div class="muted">${sub}</div>` : ''}</div>`;
-  $('cr-stats').innerHTML = stat('Income', rp(I.total), 'pos', 'Sudah dibayar ' + rp(paid)) + stat('Purchase', rp(E.total), 'neg', 'WO + PR + Store') +
-    stat('Selisih', rpNet(I.total - E.total), I.total - E.total >= 0 ? 'pos' : 'neg') + stat('Rata-rata per ' + ({ d: 'hari', w: 'minggu', m: 'bulan' })[CR_G], rp(Math.round(I.total / Math.max(1, bk.length))), '', 'income · purchase ' + rp(Math.round(E.total / Math.max(1, bk.length))));
+  const stat = (l, v, c, sub, j) => `<div class="stat${j ? ' drc' : ''}"${j ? ` onclick="drCr({ jenis: '${j}' })"` : ''}><div class="l">${l}</div><div class="v ${c || ''}">${v}</div>${sub ? `<div class="muted">${sub}</div>` : ''}</div>`;
+  $('cr-stats').innerHTML = stat('Income', rp(I.total), 'pos', 'Sudah dibayar ' + rp(paid), 'inc') + stat('Purchase', rp(E.total), 'neg', 'WO + PR + Store', 'exp') +
+    stat('Selisih', rpNet(I.total - E.total), I.total - E.total >= 0 ? 'pos' : 'neg', '', 'all') + stat('Rata-rata per ' + ({ d: 'hari', w: 'minggu', m: 'bulan' })[CR_G], rp(Math.round(I.total / Math.max(1, bk.length))), '', 'income · purchase ' + rp(Math.round(E.total / Math.max(1, bk.length))));
   barChart('box-cr', {
     labels: bk.map(k => crLabel(k)), legend: true,
     series: [{ label: 'Income', color: C.paid, data: I.col }, { label: 'Purchase', color: C.exp, data: E.col }],
-    tipTitle: i => crLabel(bk[i], true), tipFooter: i => 'Selisih: <b>' + rp(I.col[i] - E.col[i]) + '</b>'
+    tipTitle: i => crLabel(bk[i], true), tipFooter: i => 'Selisih: <b>' + rp(I.col[i] - E.col[i]) + '</b>',
+    onClick: i => drCr({ bk: bk[i] })
   });
-  const X = CR_TAB === 'inc' ? I : E;
+  const X = CR_TAB === 'inc' ? I : E, J = CR_TAB === 'inc' ? 'inc' : 'exp';
   if (!X.cats.length) { $('cr-body').innerHTML = '<div class="muted" style="padding:10px 0">Tidak ada data di periode ini.</div>'; }
   else $('cr-body').innerHTML = `<div class="tablewrap"><table class="cr-tbl"><thead><tr><th style="position:sticky;left:0;background:var(--card,#fff)">Kategori</th>${bk.map(k => `<th class="num nw" title="${esc(crLabel(k, true))}">${esc(crLabel(k))}</th>`).join('')}<th class="num">Total</th><th class="num">%</th></tr></thead><tbody>
-    ${X.cats.map(c => { const t = X.m[c].reduce((s, v) => s + v, 0); return `<tr><td style="position:sticky;left:0;background:var(--card,#fff);min-width:170px"><b>${esc(c)}</b></td>${X.m[c].map(v => `<td class="num nw">${v ? rp(Math.round(v)) : '<span class="muted">-</span>'}</td>`).join('')}<td class="num nw"><b>${rp(Math.round(t))}</b></td><td class="num">${X.total ? Math.round(t * 100 / X.total) : 0}%</td></tr>`; }).join('')}
-    <tr><td style="position:sticky;left:0;background:var(--card,#fff)"><b>Total</b></td>${X.col.map(v => `<td class="num nw"><b>${rp(Math.round(v))}</b></td>`).join('')}<td class="num nw"><b>${rp(Math.round(X.total))}</b></td><td></td></tr></tbody></table></div>`;
+    ${X.cats.map(c => { const t = X.m[c].reduce((s, v) => s + v, 0), cj = esc(JSON.stringify(c)); return `<tr><td class="drc" onclick="drCr({ kat: ${cj}, jenis: '${J}' })" style="position:sticky;left:0;background:var(--card,#fff);min-width:170px"><b>${esc(c)}</b></td>${X.m[c].map((v, i) => v ? `<td class="num nw drc" onclick="drCr({ kat: ${cj}, jenis: '${J}', bk: '${bk[i]}' })">${rp(Math.round(v))}</td>` : '<td class="num nw"><span class="muted">-</span></td>').join('')}<td class="num nw drc" onclick="drCr({ kat: ${cj}, jenis: '${J}' })"><b>${rp(Math.round(t))}</b></td><td class="num">${X.total ? Math.round(t * 100 / X.total) : 0}%</td></tr>`; }).join('')}
+    <tr><td style="position:sticky;left:0;background:var(--card,#fff)"><b>Total</b></td>${X.col.map((v, i) => `<td class="num nw drc" onclick="drCr({ jenis: '${J}', bk: '${bk[i]}' })"><b>${rp(Math.round(v))}</b></td>`).join('')}<td class="num nw drc" onclick="drCr({ jenis: '${J}' })"><b>${rp(Math.round(X.total))}</b></td><td></td></tr></tbody></table></div>`;
   $('cr-note').textContent = CR_TAB === 'inc'
     ? 'Income per sumber. Tagihan bulanan dari Tarik Data (Taxi, Work Order, Mechanic, dll.) dibagi ke tanggal trip / pekerjaannya' + (CR.harian ? '' : ' setelah Tarik Data berikutnya; sampai saat itu tercatat di akhir bulan') + '. Agreement / rental bulanan tercatat di tanggal tagihannya.'
     : 'Purchase dari menu Purchase: WO = work order ke departemen lain, PR = purchase request yang sudah PO release dan bernominal, Store = pengambilan barang store. Tanggal mengikuti tanggal PO (atau tanggal input bila belum ada PO).';
@@ -11585,7 +11602,8 @@ function barChart(boxId, opt) {
   };
   plot.querySelectorAll('.hit').forEach(h => {
     h.addEventListener('mousemove', ev => showTip(h, ev));
-    h.addEventListener('click', ev => showTip(h, ev));
+    h.addEventListener('click', ev => { showTip(h, ev); if (opt.onClick) { tip.classList.add('hidden'); opt.onClick(Number(h.dataset.i), ev); } });
+    if (opt.onClick) h.style.cursor = 'pointer';
   });
   plot.addEventListener('mouseleave', () => { tip.classList.add('hidden'); plot.querySelectorAll('.hit').forEach(h => h.classList.remove('on')); });
 }
@@ -11615,6 +11633,121 @@ function deltaText(id, cur, prev, goodUp) {
   el.className = 'd ' + (diff === 0 ? '' : (up === goodUp ? 'up' : 'down'));
 }
 
+// ---------- DAFTAR DATA DARI DASHBOARD (klik angka, baris tabel, atau batang grafik) ----------
+// Sumber data sama dengan Export Excel (aturan sama dengan angka dashboard), dimuat per rentang bulan lalu disimpan sementara.
+const DR_CACHE = {};
+let DR = { rows: [], title: '' };
+function drData(dari, sampai) {
+  const k = dari + '|' + sampai;
+  if (!DR_CACHE[k]) DR_CACHE[k] = apiGet({ action: 'exportData', dari, sampai }).then(d => ({
+    inc: (d.income || []).map(r => ({ t: r.Tanggal, typ: 'Income', div: r.Divisi || '', kat: r.Sumber || '', who: r.Pelanggan || '', ket: r.Keterangan || '', st: r.Status || '', n: Number(r.Nominal || 0), ref: r.No_SO || '', key: r.Sync_Key || '' })),
+    exp: (d.expense || []).map(r => ({ t: r.Tanggal, typ: 'Pengeluaran', jenis: r.Jenis || '', div: r.Divisi || '', kat: r.Kategori || '', who: r.Pihak || '', ket: [r.Keterangan, r.Unit].filter(Boolean).join(' · '), st: r.Jenis || '', n: Number(r.Nominal || 0), ref: r.Ref || '' }))
+  })).catch(e => { delete DR_CACHE[k]; throw e; });
+  return DR_CACHE[k];
+}
+// o: { title, dari, sampai (YYYY-MM), jenis: 'paid' | 'unpaid' | 'inc' | 'exp' | 'all', where(row), rows (langsung) }
+async function openDrill(o) {
+  DR = { rows: [], title: o.title };
+  $('dr-title').textContent = o.title; $('dr-sub').textContent = 'Memuat...'; $('dr-q').value = '';
+  $('dr-body').innerHTML = '<tr><td colspan="7" class="muted">Memuat...</td></tr>';
+  $('dr-modal').classList.remove('hidden');
+  try {
+    let rows = o.rows;
+    if (!rows) {
+      const d = await drData(o.dari, o.sampai || o.dari), j = o.jenis || 'all';
+      rows = [].concat(j === 'exp' ? [] : d.inc.filter(r => j === 'paid' ? r.st !== 'Belum dibayar' : j === 'unpaid' ? r.st === 'Belum dibayar' : true), j === 'exp' || j === 'all' ? d.exp : []);
+      if (o.where) rows = rows.filter(o.where);
+      if (o.map) rows = o.map(rows, d);
+    }
+    if (DR.title !== o.title) return;
+    DR.rows = rows.slice().sort((a, b) => String(b.t).localeCompare(String(a.t)) || b.n - a.n);
+    drRender();
+  } catch (e) { $('dr-body').innerHTML = `<tr><td colspan="7" class="warn-text">Gagal memuat: ${esc(e.message)}</td></tr>`; $('dr-sub').textContent = ''; }
+}
+function closeDrill() { $('dr-modal').classList.add('hidden'); }
+function drShown() {
+  const q = $('dr-q').value.trim().toLowerCase();
+  return q ? DR.rows.filter(r => [r.t, r.typ, r.div, r.kat, r.who, r.ket, r.st, r.ref].join(' ').toLowerCase().includes(q)) : DR.rows;
+}
+function drRender() {
+  const rows = drShown(), inc = rows.filter(r => r.typ === 'Income'), exp = rows.filter(r => r.typ !== 'Income');
+  const sum = a => a.reduce((t, r) => t + r.n, 0);
+  $('dr-sub').textContent = `${rows.length} baris` + (inc.length ? ` · income ${rp(sum(inc))}` : '') + (exp.length ? ` · pengeluaran ${rp(sum(exp))}` : '') + (inc.length && exp.length ? ` · selisih ${rp(sum(inc) - sum(exp))}` : '');
+  const MAX = 1500;
+  $('dr-body').innerHTML = rows.length ? rows.slice(0, MAX).map(r => `<tr>
+    <td class="nw">${esc(fmtTgl(String(r.t).slice(0, 10)))}</td>
+    <td><span class="kd-st ${r.typ === 'Income' ? 's1' : 's2'}">${r.typ === 'Income' ? 'Income' : 'Pengeluaran'}</span></td>
+    <td>${esc(r.div || '-')}</td><td>${esc(r.kat || '-')}</td>
+    <td style="max-width:380px">${r.who ? '<b>' + esc(r.who) + '</b><br>' : ''}<span class="al-sub">${esc(r.ket || '-')}${r.ref ? ' · ' + esc(r.ref) : ''}</span></td>
+    <td class="nw">${esc(r.typ === 'Income' ? (r.st || '-') : (r.jenis || '-'))}</td>
+    <td class="num nw" style="color:${r.typ === 'Income' ? '#15803d' : '#dc2626'}">${rp(r.n)}</td></tr>`).join('')
+    + (rows.length > MAX ? `<tr><td colspan="7" class="muted">Ditampilkan ${MAX} dari ${rows.length} baris. Persempit dengan kolom cari atau Download Excel untuk semua.</td></tr>` : '')
+    : '<tr><td colspan="7" class="muted">Tidak ada data</td></tr>';
+}
+function drExcel() {
+  const rows = drShown();
+  if (!rows.length) return toast('Tidak ada data');
+  const R = [[{ v: DR.title, s: 'title' }], [], ['Date', 'Type', 'Division', 'Source / category', 'Customer / party', 'Description', 'Reference', 'Status', 'Amount'].map(v => ({ v, s: 'h' }))]
+    .concat(rows.map(r => [String(r.t).slice(0, 10), r.typ === 'Income' ? 'Income' : 'Expense', r.div, r.kat, r.who, r.ket, r.ref, r.typ === 'Income' ? r.st : r.jenis, Math.round(r.n)]));
+  const blob = buildXlsx([{ name: 'Data', cols: [12, 12, 16, 26, 26, 60, 22, 14, 16], rows: R, freeze: 3 }]);
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = DR.title.replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 80) + '.xlsx';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+const DR_JL = { paid: 'income sudah dibayar', unpaid: 'income belum dibayar', inc: 'income', exp: 'pengeluaran', all: 'income & pengeluaran' };
+const drDivF = div => div ? (r => (r.div || '(kosong)') === div) : null;
+// Kartu ringkasan, tabel & grafik dashboard utama (periode r-periode, divisi = tab dashboard yang aktif)
+function drMain(jenis, extra) {
+  const p = $('r-periode').value, dv = DASH_DV || '';
+  const w = [drDivF(dv), extra && extra.where].filter(Boolean);
+  openDrill({ title: `${(extra && extra.label) || DR_JL[jenis]} · ${fmtPeriode(p)}${dv ? ' · ' + dvLbl(dv) : ''}`, dari: p, jenis, where: w.length ? r => w.every(f => f(r)) : null });
+}
+const drCol = (ev, cols) => { const td = ev.target.closest('td'); return td ? cols[td.cellIndex] || 'all' : 'all'; };
+function drDivRow(div, ev) {
+  const j = drCol(ev, ['all', 'paid', 'unpaid', 'exp', 'all']), p = $('r-periode').value;
+  openDrill({ title: `${DR_JL[j]} · ${div || 'Semua divisi'} · ${fmtPeriode(p)}`, dari: p, jenis: j, where: div ? drDivF(div) : null });
+}
+function drTrendRow(ym, ev) {
+  const j = drCol(ev, ['all', 'paid', 'unpaid', 'exp', 'all']), dv = DASH_DV || '';
+  openDrill({ title: `${DR_JL[j]} · ${fmtPeriode(ym)}${dv ? ' · ' + dvLbl(dv) : ''}`, dari: ym, jenis: j, where: drDivF(dv) });
+}
+function drSumber(k, others) { drMain('inc', { label: 'Income ' + (k === 'Lainnya' ? 'sumber lainnya' : k), where: k === 'Lainnya' && others ? r => others.indexOf(r.kat) < 0 : r => r.kat === k }); }
+function drKat(k, others) { drMain('exp', { label: 'Pengeluaran ' + (k === 'Lainnya' ? 'kategori lainnya' : k), where: k === 'Lainnya' && others ? r => others.indexOf(r.kat) < 0 : r => r.kat === k }); }
+// Tagihan belum dibayar semua periode (dari daftar income yang sudah dimuat)
+const drFromIncome = r => ({ t: r.Tanggal, typ: 'Income', div: r.Divisi || '', kat: r.Sumber || '', who: r.Pelanggan || '', ket: r.Keterangan || '', st: r.Status || '', n: Number(r.Nominal || 0), ref: r.No_SO || '' });
+function drUnpaid(title, f) { openDrill({ title, rows: INCOME.filter(r => !isLangsung(r) && r.Status !== 'Lunas').filter(f || (() => true)).map(drFromIncome) }); }
+function drAging(i) {
+  const L = ['bulan berjalan', 'umur 0-30 hari', 'umur 31-60 hari', 'umur 61-90 hari', 'umur lebih dari 90 hari'];
+  drUnpaid('Tagihan belum dibayar · ' + L[i], r => { const u = Number(r.Umur || 0); return (r.Berjalan ? 0 : u <= 30 ? 1 : u <= 60 ? 2 : u <= 90 ? 3 : 4) === i; });
+}
+// Income & Purchase per Kategori (rentang tanggal, per bucket harian / mingguan / bulanan)
+function drCr(opt) {
+  if (!CR) return;
+  const dv = $('cr-div').value, inB = t => !opt.bk || crKey(t) === opt.bk;
+  const lbl = opt.bk ? crLabel(opt.bk, true) : fmtTgl(CR.dari) + ' - ' + fmtTgl(CR.sampai);
+  const jenis = opt.jenis || 'all';
+  const title = `${opt.kat ? (jenis === 'exp' ? 'Purchase ' : 'Income ') + opt.kat : DR_JL[jenis === 'inc' ? 'inc' : jenis === 'exp' ? 'exp' : 'all']} · ${lbl}${dv ? ' · ' + dvLbl(dv) : ''}`;
+  openDrill({ title, dari: CR.dari.slice(0, 7), sampai: CR.sampai.slice(0, 7), jenis: 'all', map: (rows, d) => {
+    const out = [];
+    if (jenis !== 'exp') {
+      // income: porsi per tanggal trip (sama dengan angka di tabel), digabung per tagihan
+      const byKey = {}; d.inc.forEach(r => { if (r.key) byKey[r.key] = r; });
+      const g = {};
+      CR.income.filter(x => (!dv || x.div === dv) && inB(x.t) && (!opt.kat || x.k === opt.kat)).forEach(x => {
+        const src = x.key && byKey[x.key], id = x.key || (x.t + '|' + x.k + '|' + x.n);
+        if (!g[id]) g[id] = src ? Object.assign({}, src, { n: 0, t: x.t, t2: x.t }) : { t: x.t, t2: x.t, typ: 'Income', div: x.div, kat: x.k, who: '', ket: '', st: x.s ? 'Lunas' : 'Belum dibayar', n: 0, ref: '' };
+        g[id].n += x.n; if (x.t < g[id].t) g[id].t = x.t; if (x.t > g[id].t2) g[id].t2 = x.t;
+      });
+      Object.values(g).forEach(r => { if (r.t2 !== r.t) r.ket = (r.ket ? r.ket + ' · ' : '') + 'trip ' + fmtTgl(r.t) + ' - ' + fmtTgl(r.t2); out.push(r); });
+    }
+    if (jenis !== 'inc') d.exp.filter(r => crPurKat(r.jenis) && (!dv || r.div === dv) && String(r.t).slice(0, 10) >= CR.dari && String(r.t).slice(0, 10) <= CR.sampai && inB(String(r.t).slice(0, 10)) && (!opt.kat || crPurKat(r.jenis) === opt.kat)).forEach(r => out.push(r));
+    return out;
+  } });
+}
+// Tab divisi di Dashboard / menu Divisi
+function drDv(div, periode, jenis, extra) {
+  openDrill({ title: `${(extra && extra.label) || DR_JL[jenis]} · ${dvLbl(div)} · ${fmtPeriode(periode)}`, dari: periode, jenis, where: r => (r.div || '(kosong)') === div && (!extra || !extra.where || extra.where(r)) });
+}
 // ---------- DASHBOARD ----------
 async function loadSummary() {
   crInit();
@@ -11637,8 +11770,8 @@ async function loadSummary() {
     $('r-divisi').innerHTML = keys.map(k => {
       const x = d.divisi[k], net = x.income + x.piutang - x.expense;
       ti += x.income; tp += x.piutang; te += x.expense;
-      return `<tr><td>${esc(k)}</td><td class="num">${rp(x.income)}</td><td class="num">${rp(x.piutang)}</td><td class="num">${rp(x.expense)}</td><td class="num">${rpNet(net)}</td></tr>`;
-    }).join('') + `<tr class="total"><td>Total</td><td class="num">${rp(ti)}</td><td class="num">${rp(tp)}</td><td class="num">${rp(te)}</td><td class="num">${rpNet(ti + tp - te)}</td></tr>`;
+      return `<tr class="drc" onclick="drDivRow(${esc(JSON.stringify(k))}, event)"><td>${esc(k)}</td><td class="num">${rp(x.income)}</td><td class="num">${rp(x.piutang)}</td><td class="num">${rp(x.expense)}</td><td class="num">${rpNet(net)}</td></tr>`;
+    }).join('') + `<tr class="total drc" onclick="drDivRow('', event)"><td>Total</td><td class="num">${rp(ti)}</td><td class="num">${rp(tp)}</td><td class="num">${rp(te)}</td><td class="num">${rpNet(ti + tp - te)}</td></tr>`;
 
     $('r-income').textContent = rp(ti);
     $('r-piutang').textContent = rp(tp);
@@ -11647,9 +11780,9 @@ async function loadSummary() {
     $('r-prwait').textContent = d.prMenunggu ? `${d.prMenunggu} PR / WO keluar masih menunggu nominal (PO / tagihan), belum masuk pengeluaran.` : '';
 
     const sk = Object.keys(d.sumber);
-    $('r-sumber').innerHTML = sk.length ? sk.map(k => `<tr><td>${esc(k)}</td><td class="num">${d.sumber[k].n}</td><td class="num">${rp(d.sumber[k].t)}</td></tr>`).join('') : '<tr><td colspan="3" class="muted">Belum ada income</td></tr>';
+    $('r-sumber').innerHTML = sk.length ? sk.map(k => `<tr class="drc" onclick="drSumber(${esc(JSON.stringify(k))})"><td>${esc(k)}</td><td class="num">${d.sumber[k].n}</td><td class="num">${rp(d.sumber[k].t)}</td></tr>`).join('') : '<tr><td colspan="3" class="muted">Belum ada income</td></tr>';
     const kk = Object.keys(d.kategori);
-    $('r-kategori').innerHTML = kk.length ? kk.map(k => `<tr><td>${esc(k)}</td><td class="num">${d.kategori[k].n}</td><td class="num">${rp(d.kategori[k].t)}</td></tr>`).join('') : '<tr><td colspan="3" class="muted">Belum ada pengeluaran</td></tr>';
+    $('r-kategori').innerHTML = kk.length ? kk.map(k => `<tr class="drc" onclick="drKat(${esc(JSON.stringify(k))})"><td>${esc(k)}</td><td class="num">${d.kategori[k].n}</td><td class="num">${rp(d.kategori[k].t)}</td></tr>`).join('') : '<tr><td colspan="3" class="muted">Belum ada pengeluaran</td></tr>';
 
     // Tren + perbandingan bulan lalu
     LAST_TREND = t;
@@ -11663,7 +11796,7 @@ async function loadSummary() {
       deltaText('r-expense-d', te, prev.expense, false);
       deltaText('r-net-d', ti + tp - te, prev.income + prev.piutang - prev.expense, true);
     }
-    $('r-trend').innerHTML = m.length ? m.slice().reverse().map(x => `<tr><td>${esc(fmtPeriode(x.ym))}</td><td class="num">${rp(x.income)}</td><td class="num">${rp(x.piutang)}</td><td class="num">${rp(x.expense)}</td><td class="num">${rpNet(x.income + x.piutang - x.expense)}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">Tidak ada data</td></tr>';
+    $('r-trend').innerHTML = m.length ? m.slice().reverse().map(x => `<tr class="drc" onclick="drTrendRow('${x.ym}', event)"><td>${esc(fmtPeriode(x.ym))}</td><td class="num">${rp(x.income)}</td><td class="num">${rp(x.piutang)}</td><td class="num">${rp(x.expense)}</td><td class="num">${rpNet(x.income + x.piutang - x.expense)}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">Tidak ada data</td></tr>';
 
     barChart('box-trend', {
       labels: m.map(x => monShort(x.ym)),
@@ -11674,7 +11807,8 @@ async function loadSummary() {
         { label: 'Pengeluaran', color: C.exp, data: m.map(x => x.expense) }
       ],
       tipTitle: i => fmtPeriode(m[i].ym),
-      tipFooter: i => 'Selisih: <b>' + rp(m[i].income + m[i].piutang - m[i].expense) + '</b>'
+      tipFooter: i => 'Selisih: <b>' + rp(m[i].income + m[i].piutang - m[i].expense) + '</b>',
+      onClick: i => drTrendRow(m[i].ym, {})
     });
 
     const dk = keys.filter(k => d.divisi[k].income + d.divisi[k].piutang + d.divisi[k].expense > 0)
@@ -11685,13 +11819,14 @@ async function loadSummary() {
         { label: 'Income', color: C.paid, data: dk.map(k => d.divisi[k].income + d.divisi[k].piutang) },
         { label: 'Pengeluaran', color: C.exp, data: dk.map(k => d.divisi[k].expense) }
       ],
-      tipFooter: i => { const x = d.divisi[dk[i]]; return 'Selisih: <b>' + rp(x.income + x.piutang - x.expense) + '</b>'; }
+      tipFooter: i => { const x = d.divisi[dk[i]]; return 'Selisih: <b>' + rp(x.income + x.piutang - x.expense) + '</b>'; },
+      onClick: i => drDivRow(dk[i], {})
     });
 
     const se = topN(sk.map(k => [k, d.sumber[k].t]), 8);
-    barChart('box-src', { labels: se.map(e => e[0]), horizontal: true, series: [{ label: 'Income', color: C.paid, data: se.map(e => e[1]) }], empty: 'Belum ada income' });
+    barChart('box-src', { labels: se.map(e => e[0]), horizontal: true, series: [{ label: 'Income', color: C.paid, data: se.map(e => e[1]) }], empty: 'Belum ada income', onClick: i => drSumber(se[i][0], se.map(e => e[0])) });
     const ke = topN(kk.map(k => [k, d.kategori[k].t]), 8);
-    barChart('box-kat', { labels: ke.map(e => e[0]), horizontal: true, series: [{ label: 'Pengeluaran', color: C.exp, data: ke.map(e => e[1]) }], empty: 'Belum ada pengeluaran' });
+    barChart('box-kat', { labels: ke.map(e => e[0]), horizontal: true, series: [{ label: 'Pengeluaran', color: C.exp, data: ke.map(e => e[1]) }], empty: 'Belum ada pengeluaran', onClick: i => drKat(ke[i][0], ke.map(e => e[0])) });
 
     renderAging();
   } catch (e) {
@@ -11714,14 +11849,15 @@ function renderAging() {
   const per = {};
   unpaid.forEach(r => { const k = r.Pelanggan || '(tanpa nama)'; per[k] = (per[k] || 0) + Number(r.Nominal || 0); });
   const top = Object.entries(per).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  $('r-top').innerHTML = top.length ? top.map(e => `<div><span>${esc(e[0])}</span><span class="num">${rp(e[1])}</span></div>`).join('') : '<div class="muted">Tidak ada tagihan belum dibayar</div>';
+  $('r-top').innerHTML = top.length ? top.map(e => `<div class="drc" onclick="drUnpaid(${esc(JSON.stringify('Tagihan belum dibayar · ' + e[0]))}, r => (r.Pelanggan || '(tanpa nama)') === ${esc(JSON.stringify(e[0]))})"><span>${esc(e[0])}</span><span class="num">${rp(e[1])}</span></div>`).join('') : '<div class="muted">Tidak ada tagihan belum dibayar</div>';
   barChart('box-aging', {
     labels: B.map(b => b[0]),
     series: [{ label: 'Belum dibayar', color: C.aging[3], data: B.map(b => b[1]) }],
     colors: C.aging,
     tipTitle: i => BT[i],
     tipLine: (sr, i) => `<div><b>${rp(B[i][1])}</b> &middot; ${B[i][2]} tagihan</div>`,
-    empty: 'Tidak ada tagihan belum dibayar'
+    empty: 'Tidak ada tagihan belum dibayar',
+    onClick: i => drAging(i)
   });
 }
 
