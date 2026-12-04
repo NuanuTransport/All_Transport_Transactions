@@ -7050,7 +7050,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '4 Des 2026 · jendela tidak tertutup menu saat layar dibagi';
+const APP_VER = '4 Des 2026 · email BOQ dengan tanda tangan logo';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
@@ -8463,6 +8463,21 @@ async function btDownload() {
   } catch (e) { toast('Gagal membuat BOQ: ' + e.message); }
   finally { b.disabled = false; btInfo(); }
 }
+// Logo nuanu (SVG) jadi PNG base64 untuk tanda tangan email (Gmail tidak menampilkan SVG)
+let LOGO_PNG = null;
+function logoPngB64() {
+  if (LOGO_PNG) return Promise.resolve(LOGO_PNG);
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = 600; c.height = Math.round(600 * 43.5 / 235.2);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      LOGO_PNG = c.toDataURL('image/png').split(',')[1]; res(LOGO_PNG);
+    };
+    img.onerror = rej;
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(LOGO_SVG.replace('<svg ', '<svg width="600" height="111" fill="#000" '));
+  });
+}
 async function btSend() {
   const sel = BT.list.filter(x => BT.sel.has(x.row.Income_ID));
   if (!sel.length) return toast('Pilih departemen dulu');
@@ -8479,7 +8494,8 @@ async function btSend() {
     const res = await apiPost('sendMultiPdf', {
       to, cc: ccs.join(', '),
       subject: `Monthly Recap Buggy, Bus and EV Bike Usage period of ${per}`,
-      body: `Dear Service Team,\n\nPlease find attached the Bill of Quantities (BOQ), which provides a detailed breakdown of the electric vehicle rentals by department.\n\nKindly assist in distributing the BOQ to the respective departments currently utilizing these vehicles and coordinating with them to obtain their formal review and sign-off.\n\nYour support in ensuring that the document is properly reviewed and approved by each department would be greatly appreciated.\n\nThank you for your assistance.\n\nBest regards,\nTransport Service Administrator`,
+      body: `Dear Service Team,\n\nPlease find attached the Bill of Quantities (BOQ) detailing the electric vehicle rentals categorized by department.\n\nCould you please distribute this document to the respective departments using these vehicles and request their formal sign-off?\n\nThank you for your assistance.\n\nBest regards,`,
+      sig: { logo: await logoPngB64().catch(() => ''), dept: 'Transport Department', title: 'Transport Service Administrator', email: 'transport.admin@nuanu.com', phone: '+6281138217258' },
       files: r.files.map(f => ({ pdf: f.base64, fileName: f.name, incomeId: 'BOQ:' + f.x.row.Income_ID, pelanggan: f.x.dept })),
       contacts: [{ pelanggan: BT_SERVICE, email: to }]
     });
