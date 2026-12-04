@@ -7050,7 +7050,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '4 Des 2026 · klik dashboard tampilkan daftar data';
+const APP_VER = '4 Des 2026 · subject & isi email BOQ baru';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
@@ -8478,8 +8478,8 @@ async function btSend() {
     b.textContent = 'Mengirim...';
     const res = await apiPost('sendMultiPdf', {
       to, cc: ccs.join(', '),
-      subject: `BOQ Electric Vehicle Rental - ${per}`,
-      body: `Dear Service Team,\n\nPlease find attached the Bill of Quantities (BOQ) for Electric Vehicle Rental for ${per}.\nIf you have any questions, please do not hesitate to contact us.\n\nBest regards,\nTransport Service Administrator`,
+      subject: `Monthly Recap Buggy, Bus and EV Bike Usage period of ${per}`,
+      body: `Dear Service Team,\n\nPlease find attached the Bill of Quantities (BOQ), which provides a detailed breakdown of the electric vehicle rentals by department.\n\nKindly assist in distributing the BOQ to the respective departments currently utilizing these vehicles and coordinating with them to obtain their formal review and sign-off.\n\nYour support in ensuring that the document is properly reviewed and approved by each department would be greatly appreciated.\n\nThank you for your assistance.\n\nBest regards,\nTransport Service Administrator`,
       files: r.files.map(f => ({ pdf: f.base64, fileName: f.name, incomeId: 'BOQ:' + f.x.row.Income_ID, pelanggan: f.x.dept })),
       contacts: [{ pelanggan: BT_SERVICE, email: to }]
     });
