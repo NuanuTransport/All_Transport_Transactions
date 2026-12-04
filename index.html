@@ -7034,7 +7034,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '3 Des 2026 · unit pinjaman tidak ditagih';
+const APP_VER = '4 Des 2026 · BOQ rental TTD Pak Agus';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
@@ -8168,7 +8168,8 @@ const boqDept = u => {
   if (avTypeName(u) === 'Tyranno' && /cash\s*payment/i.test(String(v.e && v.pay || '')) && n.toLowerCase() !== 'personal') return 'Personal';
   return BOQ_DEPT_ALIAS[n.toUpperCase()] || n;
 };
-const BOQ_SUP = 'Ni Putu Angie Friska Nanda';
+// Service provider BOQ Rental EV (bus, buggy, EV bike / molis): Internal Transport Supervisor, tanda tangan otomatis
+const BOQ_SUP = 'I Gde Agus Veryanto', BOQ_SUP_TITLE = 'Internal Transport Supervisor';
 const boqCat = type => ({ 'Bus': 'EV Bus Rental', 'Buggy': 'EV Buggy Rental', 'EV Bike / Motor': 'EV Bike Rental', 'Cooty / Skuter': 'EV Scooter Rental' })[alCat(type)] || 'EV Rental';
 // Requester terakhir & unit dikembalikan per departemen (dari tagihan Income, lewat backend boqInfo)
 let BOQ_INFO = { requester: {}, returned: {} };
@@ -8211,7 +8212,7 @@ function boqPageHtml(dept, ym, items, req) {
       </div>
       <div class="bq-title"><h1>Bill of Quantities</h1><div>Electric Vehicle Rental &middot; ${esc(dept)}</div></div>
       <div class="bq-ppl">
-        <div><span class="l">Transport Supervisor</span><b>${esc(BOQ_SUP)}</b></div>
+        <div><span class="l">${esc(BOQ_SUP_TITLE)}</span><b>${esc(BOQ_SUP)}</b></div>
         <div><span class="l">Head of Transport Department</span><b>${esc(INV_HEAD_NAME)}</b></div>
         <div><span class="l">Requester</span><b>${esc(req || dept)}</b>${req ? esc(dept) : ''}</div>
       </div>
@@ -8221,7 +8222,7 @@ function boqPageHtml(dept, ym, items, req) {
       </tbody></table>
       <div class="rs-foot"><b>Payment:</b> ${mixed ? pays.map(p => esc(payTxt(p))).join('; ') + ' (per unit as noted above)' : esc(payTxt(pays[0]))}.<br>Notes: flat monthly rental, excluding tax. Units returned before the end of the month are billed for the full month.${items.some(x => x.temp) ? '<br><b>' + esc(rentTempNoteEn(items.filter(x => x.temp).map(x => ({ code: x.codes[0], type: x.type || x.cat, orig: x.temp.trim() })))) + '</b>' : ''}</div>
       <div class="bq-sign">
-        <div>Service Provider<div class="sig-box">${EXT_SUP_SVG}</div><div class="nm">${esc(BOQ_SUP)}</div>Supervisor Transport</div>
+        <div>Service Provider<div class="sig-box">${MECH_SUP_SVG}</div><div class="nm">${esc(BOQ_SUP)}</div>${esc(BOQ_SUP_TITLE)}</div>
         <div>Requester<div class="sig-box"></div><div class="nm">${req ? esc(req) : '&nbsp;'}</div>${esc(dept)}</div>
       </div>
     </div>`;
