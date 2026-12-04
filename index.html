@@ -90,8 +90,8 @@ table.items input{padding:6px 8px;font-size:13px}
 .cek-box summary{cursor:pointer;font-weight:600;color:#92400e}
 .cek-box ul{margin:6px 0 0;padding-left:18px}
 .hidden{display:none}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;display:none;z-index:9;max-width:90%}
-.modal{position:fixed;inset:0;background:rgba(17,24,39,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:8}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;display:none;z-index:70;max-width:90%}
+.modal{position:fixed;inset:0;background:rgba(17,24,39,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:40}
 .modal.hidden{display:none}
 .modal-box{background:#fff;border-radius:12px;max-width:640px;width:100%;max-height:90vh;overflow:auto;padding:16px}
 .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
@@ -7050,7 +7050,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '4 Des 2026 · subject & isi email BOQ baru';
+const APP_VER = '4 Des 2026 · jendela tidak tertutup menu saat layar dibagi';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
