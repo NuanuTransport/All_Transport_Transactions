@@ -206,6 +206,8 @@ body.viewer [onclick*="openBatch("],body.viewer #btn-ab,body:not(.head) #btn-ab-
 /* Prorata rental */
 .pr-res{margin-top:8px;padding:10px 12px;border:1px solid var(--line,#e5e7eb);border-radius:10px;background:#fafbfc}
 .pr-credit{margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff7e6;color:#8a5300;font-size:13px}
+.pr-past{margin-top:8px;padding:10px 12px;border:1px dashed #e0b25a;border-radius:10px;background:#fffdf7;font-size:13px}
+.pr-opt{display:flex;gap:8px;align-items:flex-start;margin:4px 0;cursor:pointer}.pr-opt input{width:auto;margin:3px 0 0}
 .pr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 .pr-grid .l{font-size:12px;color:#6b7280}.pr-grid .v{font-size:18px;font-weight:700}
 /* Service Admin: hanya menu Alokasi EV untuk proses BOQ */
@@ -1581,23 +1583,28 @@ body.viewer [data-edit]{display:none!important}
         </table></div>
       </div>
       <div id="al-pro" class="hidden">
-        <details class="guide"><summary>Cara hitung prorata</summary><div>Unit yang <b>dikembalikan sebelum akhir bulan</b> ditagih sesuai hari pakai:<br><b>Tagihan = harga sewa per bulan ÷ jumlah hari bulan itu × hari pakai</b><br>Hari pakai dihitung dari tanggal 1 sampai tanggal pengembalian (termasuk hari pengembalian). Contoh: buggy Rp 8.000.000 dikembalikan 10 Desember → 8.000.000 ÷ 31 × 10 = Rp 2.580.645.<br>Tanggal pengembalian diambil dari Penyesuaian Rental jenis Dikembalikan (disimpan dari kalkulator ini), atau otomatis dari riwayat unit (dipindah ke Transport, dihapus, atau BAST pengembalian). Tanpa tanggal pengembalian, unit tetap ditagih penuh.<br><b>Pengembalian di bulan yang sudah lewat:</b> tagihan bulan itu tidak diubah (BOQ sudah terkirim / dibayar). Selisihnya (tertagih penuh − seharusnya) dipotong di tagihan bulan berjalan sebagai baris <b>Prorata credit</b>, tampil juga di BOQ.</div></details>
+        <details class="guide"><summary>Cara hitung prorata</summary><div>Unit yang <b>dikembalikan sebelum akhir bulan</b> ditagih sesuai hari pakai:<br><b>Tagihan = harga sewa per bulan ÷ jumlah hari bulan itu × hari pakai</b><br>Hari pakai dihitung dari tanggal 1 sampai tanggal pengembalian (termasuk hari pengembalian). Contoh: buggy Rp 8.000.000 dikembalikan 10 Desember → 8.000.000 ÷ 31 × 10 = Rp 2.580.645.<br>Tanggal pengembalian diambil dari Penyesuaian Rental jenis Dikembalikan (disimpan dari kalkulator ini), atau otomatis dari riwayat unit (dipindah ke Transport, dihapus, atau BAST pengembalian). Tanpa tanggal pengembalian, unit tetap ditagih penuh.<br><b>Pengembalian di bulan yang sudah lewat:</b> tagihan bulan itu tidak diubah (BOQ sudah terkirim / dibayar). Selisihnya (tertagih penuh − seharusnya) dipotong di tagihan bulan berjalan sebagai baris <b>Prorata credit</b>, tampil juga di BOQ.<br><b>Belum tertagih di bulan yang sudah ditutup</b> (mis. unit dikembalikan manual di sheet, unit agreement tanpa invoice): pilih <b>Belum tertagih</b>, isi tanggal terakhir dipakai (akhir bulan = sebulan penuh). Hari pakainya ditagihkan di tagihan bulan berjalan sebagai <b>Tagihan susulan</b>, satu kali. Untuk beberapa bulan, simpan satu per bulan.</div></details>
         <h3 style="margin:10px 0 6px">Kalkulator prorata</h3>
         <div class="row4">
           <div><label>Kode unit</label><input type="text" id="prt-unit" list="prt-unit-list" placeholder="Mis. ML-018" autocomplete="off" oninput="prUnitPick()"></div>
           <div><label>Departemen</label><input type="text" id="prt-dept" list="prt-dept-list" placeholder="Mis. QC" autocomplete="off" oninput="prPrice();prCalc()"></div>
           <div><label>Harga sewa / bulan</label><input type="text" id="prt-harga" class="money" inputmode="numeric" autocomplete="off" placeholder="Otomatis dari Harga sewa" oninput="prCalc()"></div>
-          <div><label>Tanggal pengembalian</label><input type="date" id="prt-tgl" oninput="prCalc()"></div>
+          <div><label>Tanggal pengembalian / terakhir dipakai</label><input type="date" id="prt-tgl" oninput="prPrice();prCalc()"></div>
         </div>
         <datalist id="prt-unit-list"></datalist><datalist id="prt-dept-list"></datalist>
         <div class="pr-res" id="prt-res"><span class="muted">Isi kode unit, harga dan tanggal pengembalian.</span></div>
+        <div class="pr-past hidden" id="prt-past">
+          <div style="font-weight:600;margin-bottom:4px">Bulan itu sudah ditutup. Di bulan itu unit ini:</div>
+          <label class="pr-opt"><input type="radio" name="prt-mode" value="credit" checked onchange="prCalc()"> <span><b>Sudah tertagih penuh</b> → selisihnya dipotong di tagihan bulan ini (Prorata credit)</span></label>
+          <label class="pr-opt"><input type="radio" name="prt-mode" value="late" onchange="prCalc()"> <span><b>Belum tertagih</b> → hari pakainya ditagihkan di tagihan bulan ini (Tagihan susulan)</span></label>
+        </div>
         <div class="btns" style="margin:8px 0 0">
           <input type="text" id="prt-cat" placeholder="Catatan (opsional), mis. selesai sewa" style="flex:1;min-width:180px;margin:0">
           <button class="btn" style="margin:0" id="btn-prt" onclick="prSave()">Simpan sebagai pengembalian</button>
         </div>
-        <div class="muted" id="prt-save-info" style="margin-top:4px">Disimpan ke Penyesuaian Rental (jenis Dikembalikan), lalu tagihan rental dihitung ulang otomatis.</div>
+        <div class="muted" id="prt-save-info" style="margin-top:4px">Disimpan ke Penyesuaian Rental (Dikembalikan / Tagihan susulan), lalu tagihan rental dihitung ulang otomatis.</div>
         <div class="card-head" style="margin-top:18px;align-items:flex-end">
-          <h3 style="margin:0">Unit dikembalikan per bulan</h3>
+          <h3 style="margin:0">Prorata, credit &amp; tagihan susulan per bulan</h3>
           <div class="ctrl"><input type="month" id="prt-ym" onchange="loadProrate()" style="width:auto;margin:0"><button class="btn sec sm" style="margin:0" onclick="loadProrate()">Muat ulang</button></div>
         </div>
         <div class="muted" id="prt-info" style="margin:4px 0 6px"></div>
@@ -5632,10 +5639,17 @@ function prPrice() {
   const u = prUnit(), dept = $('prt-dept').value.trim(), ym = ($('prt-tgl').value || today()).slice(0, 7);
   if (!$('prt-unit').value.trim() || !dept) return;
   const t = rentTariff($('prt-unit').value.trim(), u ? u.Type : '', dept, 'Rent', ym);
-  if (t && t.harga > 0) $('prt-harga').value = Number(t.harga).toLocaleString('id-ID');
+  PR_AGR = t && t.src === 'agr' ? t.agr : null;
+  const h = PR_AGR ? PR_AGR.harga : t && t.harga;
+  if (h > 0) $('prt-harga').value = Number(h).toLocaleString('id-ID');
 }
+let PR_AGR = null;
+const prMode = () => { const r = document.querySelector('input[name="prt-mode"]:checked'); return r ? r.value : 'credit'; };
 function prCalc() {
   const tgl = $('prt-tgl').value, h = toNum($('prt-harga').value), box = $('prt-res');
+  const past = !!tgl && tgl.slice(0, 7) < curYm();
+  $('prt-past').classList.toggle('hidden', !past);
+  $('btn-prt').textContent = past && prMode() === 'late' ? 'Simpan tagihan susulan' : 'Simpan sebagai pengembalian';
   if (!tgl || !h) { box.innerHTML = '<span class="muted">Isi kode unit, harga dan tanggal pengembalian.</span>'; return null; }
   const ym = tgl.slice(0, 7), N = prDays(ym), d = Number(tgl.slice(8, 10));
   const full = d >= N, amt = full ? h : Math.round(h * d / N);
@@ -5644,8 +5658,11 @@ function prCalc() {
       <div><div class="l">Hari pakai</div><div class="v">${d} hari</div><div class="muted">1 - ${d} ${esc(fmtPeriode(ym))}</div></div>
       <div><div class="l">Tagihan prorata</div><div class="v pos">${rp(amt)}</div><div class="muted">${rp(h)} ÷ ${N} × ${d}</div></div>
       <div><div class="l">Tidak ditagih</div><div class="v">${rp(h - amt)}</div><div class="muted">${N - d} hari sisa</div></div>
-    </div>${full ? '<div class="muted" style="margin-top:6px">Dikembalikan di hari terakhir: ditagih penuh.</div>' : ''}${ym < curYm() && !full ? '<div class="pr-credit">Bulan ' + esc(fmtPeriode(ym)) + ' sudah lewat: tagihan bulan itu tidak diubah. Bila unit ini tertagih penuh di ' + esc(fmtPeriode(ym)) + ', selisih <b>' + rp(h - amt) + '</b> dipotong di tagihan ' + esc(fmtPeriode(curYm())) + ' sebagai <b>Prorata credit</b>.</div>' : ''}`;
-  return { ym, N, d, amt, h, past: ym < curYm() };
+    </div>${full ? '<div class="muted" style="margin-top:6px">Dikembalikan di hari terakhir: ditagih penuh.</div>' : ''}${PR_AGR ? '<div class="pr-credit">Unit ini tercantum di agreement ' + esc(PR_AGR.no || PR_AGR.pihak || '') + ' (' + rp(PR_AGR.harga) + '/bulan) dan biasanya ditagih lewat invoice agreement. Pastikan tidak ditagih dua kali.</div>' : ''}${past ? (prMode() === 'late'
+      ? '<div class="pr-credit">Tagihan ' + esc(fmtPeriode(ym)) + ' tidak diubah. <b>' + rp(amt) + '</b> (' + d + '/' + N + ' hari) ditagihkan di tagihan ' + esc(fmtPeriode(curYm())) + ' sebagai <b>Tagihan susulan</b>.</div>'
+      : full ? '<div class="pr-credit">Dipakai sampai akhir bulan: bila sudah tertagih penuh, tidak ada selisih yang dipotong.</div>'
+      : '<div class="pr-credit">Tagihan ' + esc(fmtPeriode(ym)) + ' tidak diubah. Bila unit ini tertagih penuh di bulan itu, selisih <b>' + rp(h - amt) + '</b> dipotong di tagihan ' + esc(fmtPeriode(curYm())) + ' sebagai <b>Prorata credit</b>.</div>') : ''}`;
+  return { ym, N, d, amt, h, past, late: past && prMode() === 'late' };
 }
 async function prSave() {
   const c = prCalc(), code = $('prt-unit').value.trim(), dept = $('prt-dept').value.trim();
@@ -5654,13 +5671,15 @@ async function prSave() {
   if (!dept) miss.push('departemen');
   if (!c) miss.push('harga / tanggal');
   if (miss.length) return toast('Belum diisi: ' + miss.join(', '));
-  const msg = `${code} (${dept}) dikembalikan ${fmtTgl($('prt-tgl').value)}.\nSeharusnya ${fmtPeriode(c.ym)}: ${rp(c.h)} ÷ ${c.N} × ${c.d} hari = ${rp(c.amt)}.` +
-    (c.past ? `\n\nBulan ${fmtPeriode(c.ym)} sudah lewat, tagihannya tidak diubah. Bila tertagih penuh, selisih ${rp(c.h - c.amt)} dipotong di tagihan ${fmtPeriode(curYm())} (Prorata credit).` : '');
+  const msg = c.late
+    ? `Tagihan susulan ${code} (${dept}) untuk ${fmtPeriode(c.ym)}: ${rp(c.h)} ÷ ${c.N} × ${c.d} hari = ${rp(c.amt)}.\nDitagihkan di tagihan ${fmtPeriode(curYm())}.`
+    : `${code} (${dept}) dikembalikan ${fmtTgl($('prt-tgl').value)}.\nSeharusnya ${fmtPeriode(c.ym)}: ${rp(c.h)} ÷ ${c.N} × ${c.d} hari = ${rp(c.amt)}.` +
+      (c.past ? `\n\nBulan ${fmtPeriode(c.ym)} sudah lewat, tagihannya tidak diubah. Bila tertagih penuh, selisih ${rp(c.h - c.amt)} dipotong di tagihan ${fmtPeriode(curYm())} (Prorata credit).` : '');
   if (!confirm(msg + '\n\nSimpan dan hitung ulang tagihan rental?')) return;
   const b = $('btn-prt');
   b.disabled = true; b.textContent = 'Menyimpan & menghitung ulang...';
   try {
-    const res = await apiPost('addRentalAdj', { Tanggal: $('prt-tgl').value, Department: dept, Unit_Code: code, Jenis: 'Dikembalikan', Harga_Unit: c.h, Catatan: $('prt-cat').value.trim() || 'Prorata' });
+    const res = await apiPost('addRentalAdj', { Tanggal: $('prt-tgl').value, Department: dept, Unit_Code: code, Jenis: c.late ? 'Tagihan susulan' : 'Dikembalikan', Harga_Unit: c.h, Catatan: $('prt-cat').value.trim() || (c.late ? '' : 'Prorata') });
     RENT_ADJ = res.adj || [];
     if (res.income) setIncome(res.income);
     try { renderRentalAdj(); } catch (e) {}
@@ -5671,7 +5690,7 @@ async function prSave() {
   } catch (e) {
     toast('Gagal: ' + e.message);
   } finally {
-    b.disabled = false; b.textContent = 'Simpan sebagai pengembalian';
+    b.disabled = false; prCalc();
   }
 }
 async function loadProrate() {
@@ -5685,16 +5704,17 @@ function renderProrate() {
   const rows = PRO.rows || [];
   const deptName = d => { const u = (ALLOC.units || []).find(x => String(x.Department || '').trim().toUpperCase() === d); return u ? u.Department : d; };
   const tot = rows.reduce((a, r) => a + (Number(r.Tagihan) || 0), 0), cut = rows.reduce((a, r) => a + (r.Mode === 'prorata' ? r.Harga - r.Tagihan : r.Mode === 'kredit' ? -r.Tagihan : 0), 0);
-  $('prt-info').innerHTML = rows.length ? `${rows.length} unit · tagihan ${rp(tot)}${cut ? ' · potongan prorata ' + rp(cut) : ''}${PRO.beku ? ' · <span class="neg">bulan sudah dibekukan</span>' : ''}` : '';
+  const late = rows.reduce((a, r) => a + (r.Mode === 'susulan' ? Number(r.Tagihan) || 0 : 0), 0);
+  $('prt-info').innerHTML = rows.length ? `${rows.length} unit · tagihan ${rp(tot)}${cut ? ' · potongan prorata ' + rp(cut) : ''}${late ? ' · tagihan susulan ' + rp(late) : ''}${PRO.beku ? ' · <span class="neg">bulan sudah dibekukan</span>' : ''}` : '';
   const src = s => s === 'penyesuaian' ? 'Penyesuaian Rental' : s === 'riwayat' ? 'Riwayat unit' : '';
   $('prt-body').innerHTML = rows.length ? rows.map((r, i) => `<tr>
     <td>${esc(r.Mode === 'tidak' ? deptName(r.Department) : r.Department)}</td>
     <td><span class="al-code">${esc(r.Code)}</span><div class="al-sub">${esc(r.Type)}</div></td>
     <td class="nw">${r.Tanggal ? esc(fmtTgl(r.Tanggal)) + `<div class="al-sub">${esc(src(r.Sumber))}</div>` : '<span class="muted">-</span>'}</td>
-    <td class="num">${r.Mode === 'prorata' || r.Mode === 'kredit' ? r.Hari + ' / ' + r.N : r.Mode === 'penuh' ? r.N + ' / ' + r.N : '-'}</td>
+    <td class="num">${r.Mode === 'prorata' || r.Mode === 'kredit' || r.Mode === 'susulan' ? r.Hari + ' / ' + r.N : r.Mode === 'penuh' ? r.N + ' / ' + r.N : '-'}</td>
     <td class="num">${r.Harga ? rp(r.Harga) : '-'}</td>
     <td class="num"><b class="${r.Tagihan < 0 ? 'neg' : ''}">${r.Mode === 'tidak' ? '-' : rp(r.Tagihan)}</b></td>
-    <td>${r.Mode === 'kredit' ? `<span class="tag st-rent">Prorata credit</span><div class="al-sub">kembali bulan lalu · seharusnya ${rp(r.Seharusnya)}</div>` : r.Mode === 'prorata' ? '<span class="tag cleared">Prorata</span>' : r.Mode === 'penuh' ? '<span class="tag st-off">Penuh</span><div class="al-sub">tanggal kembali belum ada</div>' : '<span class="tag st-off">Tidak ditagih</span><div class="al-sub">unit Rp0 / pengganti</div>'}</td>
+    <td>${r.Mode === 'susulan' ? '<span class="tag st-rent">Tagihan susulan</span><div class="al-sub">pemakaian bulan lalu yang belum tertagih</div>' : r.Mode === 'kredit' ? `<span class="tag st-rent">Prorata credit</span><div class="al-sub">kembali bulan lalu · seharusnya ${rp(r.Seharusnya)}</div>` : r.Mode === 'prorata' ? '<span class="tag cleared">Prorata</span>' : r.Mode === 'penuh' ? '<span class="tag st-off">Penuh</span><div class="al-sub">tanggal kembali belum ada</div>' : '<span class="tag st-off">Tidak ditagih</span><div class="al-sub">unit Rp0 / pengganti</div>'}</td>
     <td>${r.Mode === 'penuh' && !PRO.beku ? `<button class="btn sec sm" style="margin:0" onclick="prFill(${i})">Hitung</button>` : ''}</td>
   </tr>`).join('') : '<tr><td colspan="8" class="muted">Tidak ada unit yang dikembalikan di bulan ini.</td></tr>';
 }
@@ -7188,7 +7208,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '7 Des 2026 · prorata credit bulan lalu';
+const APP_VER = '8 Des 2026 · tagihan susulan rental';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
@@ -8519,6 +8539,8 @@ function boqItemsFromIncome(x) {
     // credit prorata (pengembalian di bulan lalu) dan unit dikembalikan yang ditagih prorata
     const cr = String(it.Uraian || '').match(/^\[([^\]]+)\]\s*(.*?)\s*-\s*credit: returned ([^,]+), prorated (\d+\/\d+) days \(billed Rp([\d.]+) in (\w{3} \d{4}), should be Rp([\d.]+)\)/i);
     if (cr) { out.push({ cat: 'Adjustment', desc: `Prorata credit ${cr[1]} (${avTypeName({ Type: cr[2] })}): returned ${cr[3]}, ${cr[4]} days used. Billed Rp ${cr[5]} in ${cr[6]}, should be Rp ${cr[7]}`, harga: T, total: T, codes: [cr[1]], adj: true }); return; }
+    const lt = String(it.Uraian || '').match(/^\[([^\]]+)\]\s*(.*?)\s*-\s*late charge for (\w{3} \d{4}), used (\d+\/\d+) days x Rp([\d.]+)(?:\s*\((.*)\))?/i);
+    if (lt) { out.push({ cat: 'Adjustment', desc: `Late charge ${lt[1]} (${avTypeName({ Type: lt[2] })}) for ${lt[3]}: ${lt[4]} days used × Rp ${lt[5]}${lt[6] ? ' (' + lt[6] + ')' : ''}, not billed in that month`, harga: T, total: T, codes: [lt[1]], adj: true }); return; }
     const pm = String(it.Uraian || '').match(/^\[([^\]]+)\]\s*(.*?)(\s*\((Cost transfer|Cash payment|Cash transfer)\))?\s*-\s*returned ([^,]+), prorated (\d+\/\d+) days x Rp([\d.]+)/i);
     if (pm) { const type = avTypeName({ Type: pm[2] }); out.push({ cat: boqCat(pm[2]), desc: `Period ${fmtPeriodeEn(BT.ym || $('rc-periode').value)}, ${type} ${pm[1]}, returned ${pm[5]}, prorated ${pm[6]} days × Rp ${pm[7]}`, harga: T, qty: 1, total: T, codes: [pm[1]], pay: rentPay(pm[4], dept) }); return; }
     const m = String(it.Uraian || '').match(/^\[([^\]]+)\]\s*(.*?)(\s*\((Cost transfer|Cash payment|Cash transfer)\))?(\s*-\s*returned.*)?$/i);
