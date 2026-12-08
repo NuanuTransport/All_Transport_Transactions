@@ -5685,8 +5685,10 @@ const prMode = () => { const r = document.querySelector('input[name="prt-mode"]:
 function prCalc() {
   const tgl = $('prt-tgl').value, h = toNum($('prt-harga').value), box = $('prt-res');
   const past = !!tgl && tgl.slice(0, 7) < curYm();
-  $('prt-past').classList.toggle('hidden', !past);
-  $('btn-prt').textContent = past && prMode() === 'late' ? 'Simpan tagihan susulan' : 'Simpan sebagai pengembalian';
+  const S0 = Math.min(Math.max(Number($('prt-awal').value) || 1, 1), 28);
+  $('prt-past').classList.toggle('hidden', !past || S0 > 1);
+  $('btn-prt').classList.toggle('hidden', !!(USER && USER.peran === 'Service Admin'));   // tombol simpan selalu tampil (kecuali Service Admin)
+  $('btn-prt').textContent = S0 > 1 ? 'Simpan pengembalian' : past && prMode() === 'late' ? 'Simpan tagihan susulan' : 'Simpan sebagai pengembalian';
   if (!tgl || !h) { box.innerHTML = '<span class="muted">Isi kode unit, harga dan tanggal pengembalian.</span>'; return null; }
   const S = Math.min(Math.max(Number($('prt-awal').value) || 1, 1), 28);
   if (S > 1) {   // periode sewa per siklus (mis. 10 s/d 9 bulan berikutnya), mis. unit agreement
@@ -5702,11 +5704,10 @@ function prCalc() {
       <div><div class="l">Hari pakai</div><div class="v">${used} hari</div><div class="muted">${esc(stS)} - ${esc(fmtTgl(tgl))}</div></div>
       <div><div class="l">Tagihan prorata</div><div class="v pos">${rp(amt)}</div><div class="muted">${rp(h)} ÷ ${N} × ${used}</div></div>
       <div><div class="l">Tidak ditagih</div><div class="v">${rp(h - amt)}</div><div class="muted">${N - used} hari sisa</div></div>
-    </div><div class="pr-credit">Periode sewa per siklus tanggal ${S} s/d ${S - 1}${PR_AGR ? ' (agreement ' + esc(PR_AGR.no || PR_AGR.pihak || '') + ')' : ''}. Nominal ini dipakai di <b>invoice periode ${esc(stS)} - ${esc(enS)}</b>; bila periode itu sudah dibayar penuh, kelebihan <b>${rp(h - amt)}</b> dipotong di invoice periode berikutnya. Tidak disimpan ke tagihan Rental EV (tagihan alokasi per bulan kalender).</div>`;
-    $('btn-prt').classList.add('hidden');
-    return null;
+    </div><div class="pr-credit">Periode sewa per siklus tanggal ${S} s/d ${S - 1}${PR_AGR ? ' (agreement ' + esc(PR_AGR.no || PR_AGR.pihak || '') + ')' : ''}. Nominal ini dipakai di <b>invoice periode ${esc(stS)} - ${esc(enS)}</b>; bila periode itu sudah dibayar penuh, kelebihan <b>${rp(h - amt)}</b> dipotong di invoice periode berikutnya. Saat disimpan, pengembalian dan hitungan ini tercatat di Penyesuaian Rental sebagai dasar invoice; tagihan Rental EV (per bulan kalender) tidak berubah.</div>`;
+    return { cycle: true, ym: tgl.slice(0, 7), N, d: used, amt, h,
+      note: `Prorata periode ${stS} - ${enS}: ${used}/${N} hari x ${rp(h)} = ${rp(amt)} (tidak ditagih ${rp(h - amt)})${PR_AGR ? ', agreement ' + (PR_AGR.no || PR_AGR.pihak || '') : ''}` };
   }
-  $('btn-prt').classList.toggle('hidden', !!(USER && USER.peran === 'Service Admin'));
   const ym = tgl.slice(0, 7), N = prDays(ym), d = Number(tgl.slice(8, 10));
   const full = d >= N, amt = full ? h : Math.round(h * d / N);
   box.innerHTML = `<div class="pr-grid">
@@ -5727,7 +5728,9 @@ async function prSave() {
   if (!dept) miss.push('departemen');
   if (!c) miss.push('harga / tanggal');
   if (miss.length) return toast('Belum diisi: ' + miss.join(', '));
-  const msg = c.late
+  const msg = c.cycle
+    ? `${code} (${dept}) dikembalikan ${fmtTgl($('prt-tgl').value)}.\n${c.note}.\n\nDicatat di Penyesuaian Rental sebagai dasar invoice; tagihan Rental EV tidak berubah.`
+    : c.late
     ? `Tagihan susulan ${code} (${dept}) untuk ${fmtPeriode(c.ym)}: ${rp(c.h)} ÷ ${c.N} × ${c.d} hari = ${rp(c.amt)}.\nDitagihkan di tagihan ${fmtPeriode(curYm())}.`
     : `${code} (${dept}) dikembalikan ${fmtTgl($('prt-tgl').value)}.\nSeharusnya ${fmtPeriode(c.ym)}: ${rp(c.h)} ÷ ${c.N} × ${c.d} hari = ${rp(c.amt)}.` +
       (c.past ? `\n\nBulan ${fmtPeriode(c.ym)} sudah lewat, tagihannya tidak diubah. Bila tertagih penuh, selisih ${rp(c.h - c.amt)} dipotong di tagihan ${fmtPeriode(curYm())} (Prorata credit).` : '');
@@ -5735,12 +5738,12 @@ async function prSave() {
   const b = $('btn-prt');
   b.disabled = true; b.textContent = 'Menyimpan & menghitung ulang...';
   try {
-    const res = await apiPost('addRentalAdj', { Tanggal: $('prt-tgl').value, Department: dept, Unit_Code: code, Jenis: c.late ? 'Tagihan susulan' : 'Dikembalikan', Harga_Unit: c.h, Catatan: $('prt-cat').value.trim() || (c.late ? '' : 'Prorata') });
+    const res = await apiPost('addRentalAdj', { Tanggal: $('prt-tgl').value, Department: dept, Unit_Code: code, Jenis: c.late ? 'Tagihan susulan' : 'Dikembalikan', Harga_Unit: c.h, Catatan: c.cycle ? c.note + ($('prt-cat').value.trim() ? '. ' + $('prt-cat').value.trim() : '') : $('prt-cat').value.trim() || (c.late ? '' : 'Prorata') });
     RENT_ADJ = res.adj || [];
     if (res.income) setIncome(res.income);
     try { renderRentalAdj(); } catch (e) {}
     $('prt-cat').value = '';
-    $('prt-ym').value = c.past ? curYm() : c.ym;
+    $('prt-ym').value = c.cycle ? c.ym : c.past ? curYm() : c.ym;
     await loadProrate();
     toast('Tersimpan, tagihan rental dihitung ulang');
   } catch (e) {
@@ -5770,8 +5773,8 @@ function renderProrate() {
     <td class="num">${r.Mode === 'prorata' || r.Mode === 'kredit' || r.Mode === 'susulan' ? r.Hari + ' / ' + r.N : r.Mode === 'penuh' ? r.N + ' / ' + r.N : '-'}</td>
     <td class="num">${r.Harga ? rp(r.Harga) : '-'}</td>
     <td class="num"><b class="${r.Tagihan < 0 ? 'neg' : ''}">${r.Mode === 'tidak' ? '-' : rp(r.Tagihan)}</b></td>
-    <td>${r.Mode === 'susulan' ? '<span class="tag st-rent">Tagihan susulan</span><div class="al-sub">pemakaian bulan lalu yang belum tertagih</div>' : r.Mode === 'kredit' ? `<span class="tag st-rent">Prorata credit</span><div class="al-sub">kembali bulan lalu · seharusnya ${rp(r.Seharusnya)}</div>` : r.Mode === 'prorata' ? '<span class="tag cleared">Prorata</span>' : r.Mode === 'penuh' ? '<span class="tag st-off">Penuh</span><div class="al-sub">tanggal kembali belum ada</div>' : '<span class="tag st-off">Tidak ditagih</span><div class="al-sub">unit Rp0 / pengganti</div>'}</td>
-    <td><div class="btns" style="margin:0;flex-wrap:nowrap">${r.Mode === 'penuh' && !PRO.beku ? `<button class="btn sec sm" style="margin:0" onclick="prFill(${i})">Hitung</button>` : ''}${r.Adj_ID && !PRO.beku ? `<button class="btn sec sm head-only" style="margin:0" onclick="prDel(${i})">Hapus</button>` : ''}</div></td>
+    <td>${r.Mode === 'susulan' ? '<span class="tag st-rent">Tagihan susulan</span><div class="al-sub">pemakaian bulan lalu yang belum tertagih</div>' : r.Mode === 'kredit' ? `<span class="tag st-rent">Prorata credit</span><div class="al-sub">kembali bulan lalu · seharusnya ${rp(r.Seharusnya)}</div>` : r.Mode === 'prorata' ? '<span class="tag cleared">Prorata</span>' : r.Mode === 'penuh' ? '<span class="tag st-off">Penuh</span><div class="al-sub">tanggal kembali belum ada</div>' : (agrUnitAt(r.Code, PRO.periode) ? `<span class="tag st-rent">Agreement</span><div class="al-sub">${esc(r.Catatan || 'ditagih lewat invoice agreement')}</div>` : '<span class="tag st-off">Tidak ditagih</span><div class="al-sub">unit Rp0 / pengganti</div>')}</td>
+    <td><div class="btns" style="margin:0;flex-wrap:nowrap">${r.Mode === 'penuh' && !PRO.beku ? `<button class="btn sec sm" style="margin:0" onclick="prFill(${i})">Hitung</button>` : ''}${r.Adj_ID && (!PRO.beku || r.Mode === 'tidak') ? `<button class="btn sec sm head-only" style="margin:0" onclick="prDel(${i})">Hapus</button>` : ''}</div></td>
   </tr>`).join('') : '<tr><td colspan="8" class="muted">Tidak ada unit yang dikembalikan di bulan ini.</td></tr>';
 }
 // Hapus penyesuaian (Dikembalikan / Tagihan susulan) di balik baris: tagihan rental bulan berjalan dihitung ulang
@@ -7283,7 +7286,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '8 Des 2026 · hapus di tab Prorata';
+const APP_VER = '8 Des 2026 · simpan prorata agreement';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
