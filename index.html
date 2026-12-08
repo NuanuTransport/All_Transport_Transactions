@@ -206,6 +206,10 @@ body.viewer [onclick*="openBatch("],body.viewer #btn-ab,body:not(.head) #btn-ab-
 /* Prorata rental */
 .pr-res{margin-top:8px;padding:10px 12px;border:1px solid var(--line,#e5e7eb);border-radius:10px;background:#fafbfc}
 .pr-credit{margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff7e6;color:#8a5300;font-size:13px}
+.inc-cats{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-4px 0 14px;font-size:13px}
+.inc-cat{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line,#e5e7eb);background:#fff;border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit;width:auto;margin:0}
+.inc-cat:hover{border-color:#9ca3af}.inc-cat.on{border-color:#0f9f78;background:#ecfdf5}
+.tag.cat-wo{background:#eef2ff;color:#3730a3}.tag.cat-rent{background:#ecfdf5;color:#065f46}.tag.cat-ds{background:#fff7ed;color:#9a3412}
 .pr-past{margin-top:8px;padding:10px 12px;border:1px dashed #e0b25a;border-radius:10px;background:#fffdf7;font-size:13px}
 .pr-opt{display:flex;gap:8px;align-items:flex-start;margin:4px 0;cursor:pointer}.pr-opt input{width:auto;margin:3px 0 0}
 .pr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
@@ -980,6 +984,7 @@ body.viewer [data-edit]{display:none!important}
       <div class="stat"><div class="l" id="i-tag-l">Tagihan bulan ini</div><div class="v" id="i-tag">-</div><div class="muted" id="i-tag-n"></div></div>
       <div class="stat"><div class="l" id="i-lang-l">Penjualan langsung bulan ini</div><div class="v pos" id="i-lang">-</div><div class="muted" id="i-lang-n"></div></div>
     </div>
+    <div class="inc-cats" id="i-cats"></div>
 
     <div class="subnav" id="sub-income">
       <button data-s="daftar" class="active" onclick="setSub('income','daftar')">Daftar Income</button>
@@ -1008,6 +1013,7 @@ body.viewer [data-edit]{display:none!important}
         <select id="ff-periode" class="hidden" onchange="renderIncome()"><option value="">Semua periode</option></select>
         <select id="ff-divisi" onchange="renderIncome()"></select>
         <select id="ff-sumber" onchange="renderIncome()"><option value="">Semua sumber data</option></select>
+        <select id="ff-kat" onchange="renderIncome()"><option value="">Semua kategori</option><option>Work Order</option><option>Rental</option><option>Direct Sales</option></select>
         <select id="ff-status" onchange="renderIncome()">
           <option value="">Semua status</option>
           <option>Belum dibayar</option>
@@ -1590,6 +1596,9 @@ body.viewer [data-edit]{display:none!important}
           <div><label>Departemen</label><input type="text" id="prt-dept" list="prt-dept-list" placeholder="Mis. QC" autocomplete="off" oninput="prPrice();prCalc()"></div>
           <div><label>Harga sewa / bulan</label><input type="text" id="prt-harga" class="money" inputmode="numeric" autocomplete="off" placeholder="Otomatis dari Harga sewa" oninput="prCalc()"></div>
           <div><label>Tanggal pengembalian / terakhir dipakai</label><input type="date" id="prt-tgl" oninput="prPrice();prCalc()"></div>
+        </div>
+        <div class="row4" style="margin-top:6px">
+          <div><label>Periode sewa mulai tanggal</label><input type="number" id="prt-awal" min="1" max="28" value="1" oninput="prCalc()"><div class="muted" style="font-size:12px">1 = per bulan kalender. Unit agreement otomatis mengikuti tanggal efektif perjanjian (mis. 10 = periode 10 s/d 9).</div></div>
         </div>
         <datalist id="prt-unit-list"></datalist><datalist id="prt-dept-list"></datalist>
         <div class="pr-res" id="prt-res"><span class="muted">Isi kode unit, harga dan tanggal pengembalian.</span></div>
@@ -4917,8 +4926,10 @@ function renderIncomeTrx(lang, fd, fsd, fs, fq) {
   const cnt = {}; IT.rows.forEach(x => cnt[x.id] = (cnt[x.id] || 0) + 1);
   const adjRows = IT.rows.map(x => { const r = byId[x.id]; return r && nomAdj(r) && cnt[x.id] === 1 ? Object.assign({}, x, { n: Number(r.Nominal || 0), adj: true }) : x; });
   const all = adjRows.concat(extra).sort((a, b) => b.t.localeCompare(a.t) || b.n - a.n);
+  const fk = $('ff-kat').value;
   const list = all.map(x => ({ x, r: byId[x.id] || null })).filter(({ x, r }) =>
     (r ? isLangsung(r) === lang : !lang) &&
+    (!fk || (r && incCat(r) === fk)) &&
     (!fd || (r && r.Divisi === fd)) && (!fsd || (r && r.Sumber_Data === fsd)) && (lang || !fs || (r && r.Status === fs)) &&
     (!fq || searchAlias([x.ket, r ? r.Pelanggan : '', r ? r.Sumber : IT_SRC[x.src] || x.src, fmtTgl(x.t), r ? r.No_SO || '' : '', r ? r.Detail_WO || '' : ''].join(' ')).includes(fq)));
   $('income-head').innerHTML = `<tr><th>Tanggal</th><th>Sumber</th><th>${lang ? 'Metode bayar' : 'Ditagihkan ke'}</th><th>Keterangan transaksi</th><th class="num">Nominal</th><th>${lang ? 'Rekap bulan' : 'Status tagihan'}</th><th></th></tr>`;
@@ -4932,7 +4943,7 @@ function renderIncomeTrx(lang, fd, fsd, fs, fq) {
     if (x.t !== lastD) { html.push(subRow()); lastD = x.t; sub = 0; subN = 0; }
     sub += x.n; subN++;
     html.push(`<tr${r ? ` class="click" onclick="openIncome('${esc(r.Income_ID)}')"` : ''}>
-      <td class="nw">${esc(fmtTgl(x.t))}</td><td>${esc(r ? r.Sumber : IT_SRC[x.src] || x.src)}${r ? `<div class="muted">${esc(r.Divisi)}</div>` : ''}</td>
+      <td class="nw">${esc(fmtTgl(x.t))}</td><td>${esc(r ? r.Sumber : IT_SRC[x.src] || x.src)}${r ? `<div class="muted">${esc(r.Divisi)} · ${incCat(r)}</div>` : ''}</td>
       <td>${esc(r ? r.Pelanggan : '-')}</td><td class="al-sub" style="max-width:380px">${esc(x.ket) || '<span class="muted">-</span>'}</td>
       <td class="num">${rp(x.n)}${x.adj ? nomAdjTag(r) : ''}</td>
       <td>${r ? (lang ? `<span class="muted">${esc(fmtPeriode(periodeOf(r)))}</span>` : incomeTag(r) + `<div class="muted" style="margin-top:3px">${esc(fmtPeriode(periodeOf(r)))}</div>`) : '<span class="muted">-</span>'}</td>
@@ -4943,6 +4954,17 @@ function renderIncomeTrx(lang, fd, fsd, fs, fq) {
     : '<tr><td colspan="7" class="muted">Tidak ada transaksi di rentang tanggal ini</td></tr>';
 }
 const sumNom = list => list.reduce((a, r) => a + Number(r.Nominal || 0), 0);
+// Kategori income (sama dengan laporan Telegram, rptIncCat_ di Code.gs):
+// Rental = sewa EV / agreement; Direct Sales = bayar langsung (taxi direct, air mineral, KDAB); Work Order = tagihan lainnya
+const INC_CATS = ['Work Order', 'Rental', 'Direct Sales'];
+function incCat(r) {
+  const k = String(r && r.Sync_Key || ''), p = k.split('|'), sm = String(r && r.Sumber || '');
+  if (p[0] === 'RENT' || p[0] === 'AGR' || /sewa|rental/i.test(sm)) return 'Rental';
+  if (p[0] === 'WATER' || p[0] === 'KDAB' || (p[0] === 'TAXI' && p[2] === 'DIRECT') || /penjualan|sales|air mineral/i.test(sm)) return 'Direct Sales';
+  return 'Work Order';
+}
+const incCatTag = r => { const c = incCat(r); return `<span class="tag cat-${c === 'Rental' ? 'rent' : c === 'Direct Sales' ? 'ds' : 'wo'}">${c}</span>`; };
+function setIncCat(c) { $('ff-kat').value = $('ff-kat').value === c ? '' : c; renderIncome(); }
 // Tanda nominal yang disesuaikan manual (sheet sumber tidak diubah)
 const nomAdj = r => r && r.Auto && r.Nominal_Manual !== '' && r.Nominal_Manual != null;
 const nomAdjTag = r => nomAdj(r) ? `<div class="muted" style="font-size:11px" title="${esc(r.Catatan_Nominal || '')}">disesuaikan · sumber ${rp(r.Nominal_Sumber)}</div>` : '';
@@ -4987,6 +5009,11 @@ function renderIncome() {
   $('i-lang-l').textContent = 'Penjualan langsung ' + fmtPeriode(P);
   $('i-lang').textContent = rp(sumNom(langP));
   $('i-lang-n').textContent = `Total pendapatan ${rp(sumNom(tagP) + sumNom(langP))}`;
+  const allP = tagP.concat(langP), totP = sumNom(allP), fk = $('ff-kat').value;
+  $('i-cats').innerHTML = `<span class="muted">Income ${esc(fmtPeriode(P))} per kategori:</span>` + INC_CATS.map(c => {
+    const list = allP.filter(r => incCat(r) === c), n = sumNom(list);
+    return `<button class="inc-cat${fk === c ? ' on' : ''}" onclick="setIncCat('${c}')" title="Klik untuk menyaring daftar">${incCatTag({ Sync_Key: c === 'Rental' ? 'RENT' : c === 'Direct Sales' ? 'WATER' : '' })} <b>${rp(n)}</b> <span class="muted">${totP ? Math.round(n / totP * 100) : 0}% · ${list.length}</span></button>`;
+  }).join('');
 
   const tabs = document.querySelectorAll('#inc-tabs button');
   tabs[0].textContent = `Tagihan${unpaid.length ? ' (' + unpaid.length + ' belum dibayar)' : ''}`;
@@ -5002,6 +5029,7 @@ function renderIncome() {
   }
   const rows = INCOME.filter(r =>
     isLangsung(r) === lang &&
+    (!fk || incCat(r) === fk) &&
     (!fp || periodeOf(r) === fp) &&
     (!fd || r.Divisi === fd) &&
     (!fsd || r.Sumber_Data === fsd) &&
@@ -5017,7 +5045,7 @@ function renderIncome() {
     <tr class="click" onclick="openIncome('${esc(r.Income_ID)}')">
       <td>${periodeCell(r)}</td>
       <td>${esc(r.Divisi)}</td>
-      <td>${esc(r.Sumber)}<div><span class="tag auto">${r.Auto ? 'Otomatis' : 'Manual'}</span></div></td>
+      <td>${esc(r.Sumber)}<div>${incCatTag(r)} <span class="tag auto">${r.Auto ? 'Otomatis' : 'Manual'}</span></div></td>
       <td>${ket(r)}</td>
       <td class="num">${rp(r.Nominal)}${nomAdjTag(r)}</td>
       <td>${lang ? esc(fmtTgl(r.Tgl_Bayar)) : incomeTag(r)}${!lang && r.Status === 'Lunas' && r.Tgl_Bayar ? `<div class="muted" style="margin-top:3px">${esc(fmtTgl(r.Tgl_Bayar))}${r.Metode_Bayar ? ' · ' + esc(r.Metode_Bayar) : ''}${r.Bukti_URL ? ' · bukti' : ''}</div>` : ''}${JC_SENT[r.Income_ID] ? `<div class="muted" style="margin-top:3px">JC terkirim ${esc(fmtTgl(JC_SENT[r.Income_ID].waktu))}</div>` : ''}${lang ? '' : soLine(r)}</td>
@@ -5641,9 +5669,18 @@ function prPrice() {
   const t = rentTariff($('prt-unit').value.trim(), u ? u.Type : '', dept, 'Rent', ym);
   PR_AGR = t && t.src === 'agr' ? t.agr : null;
   const h = PR_AGR ? PR_AGR.harga : t && t.harga;
+  const md = PR_AGR && PR_AGR.mulai ? prDayOf(PR_AGR.mulai) : 0;
+  $('prt-awal').value = md > 1 && md <= 28 ? md : 1;
   if (h > 0) $('prt-harga').value = Number(h).toLocaleString('id-ID');
 }
 let PR_AGR = null;
+// tanggal (hari ke-) dari nilai tanggal agreement: 'yyyy-mm-dd', 'm/d/yyyy' atau tanggal ISO
+function prDayOf(v) {
+  const t = String(v || '');
+  let m = t.match(/^(\d{4})-(\d{2})-(\d{2})(?!T)/); if (m) return Number(m[3]);
+  m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return Number(m[2]);
+  const d = new Date(t); return isNaN(d) ? 0 : Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar', day: '2-digit' }).format(d));
+}
 const prMode = () => { const r = document.querySelector('input[name="prt-mode"]:checked'); return r ? r.value : 'credit'; };
 function prCalc() {
   const tgl = $('prt-tgl').value, h = toNum($('prt-harga').value), box = $('prt-res');
@@ -5651,6 +5688,25 @@ function prCalc() {
   $('prt-past').classList.toggle('hidden', !past);
   $('btn-prt').textContent = past && prMode() === 'late' ? 'Simpan tagihan susulan' : 'Simpan sebagai pengembalian';
   if (!tgl || !h) { box.innerHTML = '<span class="muted">Isi kode unit, harga dan tanggal pengembalian.</span>'; return null; }
+  const S = Math.min(Math.max(Number($('prt-awal').value) || 1, 1), 28);
+  if (S > 1) {   // periode sewa per siklus (mis. 10 s/d 9 bulan berikutnya), mis. unit agreement
+    $('prt-past').classList.add('hidden');
+    const T = new Date(tgl + 'T00:00:00Z'), y = T.getUTCFullYear(), m = T.getUTCMonth(), d = T.getUTCDate();
+    const st = d >= S ? new Date(Date.UTC(y, m, S)) : new Date(Date.UTC(y, m - 1, S));
+    const en = new Date(Date.UTC(st.getUTCFullYear(), st.getUTCMonth() + 1, S - 1));
+    const N = Math.round((en - st) / 864e5) + 1, used = Math.round((T - st) / 864e5) + 1;
+    const full = used >= N, amt = full ? h : Math.round(h * used / N);
+    const iso = x => x.toISOString().slice(0, 10), stS = fmtTgl(iso(st)), enS = fmtTgl(iso(en));
+    box.innerHTML = `<div class="pr-grid">
+      <div><div class="l">Periode sewa</div><div class="v" style="font-size:15px">${esc(stS)} - ${esc(enS)}</div><div class="muted">${N} hari</div></div>
+      <div><div class="l">Hari pakai</div><div class="v">${used} hari</div><div class="muted">${esc(stS)} - ${esc(fmtTgl(tgl))}</div></div>
+      <div><div class="l">Tagihan prorata</div><div class="v pos">${rp(amt)}</div><div class="muted">${rp(h)} ÷ ${N} × ${used}</div></div>
+      <div><div class="l">Tidak ditagih</div><div class="v">${rp(h - amt)}</div><div class="muted">${N - used} hari sisa</div></div>
+    </div><div class="pr-credit">Periode sewa per siklus tanggal ${S} s/d ${S - 1}${PR_AGR ? ' (agreement ' + esc(PR_AGR.no || PR_AGR.pihak || '') + ')' : ''}. Nominal ini dipakai di <b>invoice periode ${esc(stS)} - ${esc(enS)}</b>; bila periode itu sudah dibayar penuh, kelebihan <b>${rp(h - amt)}</b> dipotong di invoice periode berikutnya. Tidak disimpan ke tagihan Rental EV (tagihan alokasi per bulan kalender).</div>`;
+    $('btn-prt').classList.add('hidden');
+    return null;
+  }
+  $('btn-prt').classList.toggle('hidden', !!(USER && USER.peran === 'Service Admin'));
   const ym = tgl.slice(0, 7), N = prDays(ym), d = Number(tgl.slice(8, 10));
   const full = d >= N, amt = full ? h : Math.round(h * d / N);
   box.innerHTML = `<div class="pr-grid">
@@ -6747,7 +6803,7 @@ function agrCodeMap(ym) {
       const k = ucKey(c);
       if (out[k]) return;
       const it = agrPickItem(items, type[k] || '');
-      out[k] = { id: a.Agr_ID, no: a.No, pihak: a.Pihak, harga: it ? it.harga : 0, item: it ? it.nama : '' };
+      out[k] = { id: a.Agr_ID, no: a.No, pihak: a.Pihak, harga: it ? it.harga : 0, item: it ? it.nama : '', mulai: a.Mulai };
     });
   });
   AGR_MAP_CACHE[ym] = { sig, map: out };
@@ -7208,7 +7264,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '8 Des 2026 · tagihan susulan rental';
+const APP_VER = '8 Des 2026 · prorata periode sewa 10-9';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
