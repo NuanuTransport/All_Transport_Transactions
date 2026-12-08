@@ -5771,8 +5771,27 @@ function renderProrate() {
     <td class="num">${r.Harga ? rp(r.Harga) : '-'}</td>
     <td class="num"><b class="${r.Tagihan < 0 ? 'neg' : ''}">${r.Mode === 'tidak' ? '-' : rp(r.Tagihan)}</b></td>
     <td>${r.Mode === 'susulan' ? '<span class="tag st-rent">Tagihan susulan</span><div class="al-sub">pemakaian bulan lalu yang belum tertagih</div>' : r.Mode === 'kredit' ? `<span class="tag st-rent">Prorata credit</span><div class="al-sub">kembali bulan lalu · seharusnya ${rp(r.Seharusnya)}</div>` : r.Mode === 'prorata' ? '<span class="tag cleared">Prorata</span>' : r.Mode === 'penuh' ? '<span class="tag st-off">Penuh</span><div class="al-sub">tanggal kembali belum ada</div>' : '<span class="tag st-off">Tidak ditagih</span><div class="al-sub">unit Rp0 / pengganti</div>'}</td>
-    <td>${r.Mode === 'penuh' && !PRO.beku ? `<button class="btn sec sm" style="margin:0" onclick="prFill(${i})">Hitung</button>` : ''}</td>
+    <td><div class="btns" style="margin:0;flex-wrap:nowrap">${r.Mode === 'penuh' && !PRO.beku ? `<button class="btn sec sm" style="margin:0" onclick="prFill(${i})">Hitung</button>` : ''}${r.Adj_ID && !PRO.beku ? `<button class="btn sec sm head-only" style="margin:0" onclick="prDel(${i})">Hapus</button>` : ''}</div></td>
   </tr>`).join('') : '<tr><td colspan="8" class="muted">Tidak ada unit yang dikembalikan di bulan ini.</td></tr>';
+}
+// Hapus penyesuaian (Dikembalikan / Tagihan susulan) di balik baris: tagihan rental bulan berjalan dihitung ulang
+async function prDel(i) {
+  const r = (PRO && PRO.rows || [])[i];
+  if (!r || !r.Adj_ID) return;
+  const what = r.Mode === 'susulan' ? 'tagihan susulan' : r.Mode === 'kredit' ? 'Prorata credit (catatan pengembalian)' : 'catatan pengembalian';
+  const eff = r.Mode === 'susulan' ? `Tagihan susulan ${rp(r.Tagihan)} dihapus dari tagihan bulan ini.`
+    : r.Mode === 'kredit' ? `Potongan ${rp(-r.Tagihan)} dihapus dari tagihan bulan ini.`
+    : r.Mode === 'prorata' ? 'Unit kembali ditagih penuh bila tanggal kembali tidak ada di riwayat unit.' : '';
+  if (!confirm(`Hapus ${what} ${r.Code} (${r.Department})${r.Tanggal ? ' tanggal ' + fmtTgl(r.Tanggal) : ''}?\n${eff}\n\nTagihan rental dihitung ulang.`)) return;
+  toast('Menghapus & menghitung ulang...');
+  try {
+    const res = await apiPost('deleteRentalAdj', { Adj_ID: r.Adj_ID });
+    RENT_ADJ = res.adj || [];
+    if (res.income) setIncome(res.income);
+    try { renderRentalAdj(); } catch (e) {}
+    await loadProrate();
+    toast('Terhapus, tagihan rental dihitung ulang');
+  } catch (e) { toast('Gagal: ' + e.message); }
 }
 function prFill(i) {
   const r = (PRO && PRO.rows || [])[i];
@@ -7264,7 +7283,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '8 Des 2026 · prorata periode sewa 10-9';
+const APP_VER = '8 Des 2026 · hapus di tab Prorata';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
