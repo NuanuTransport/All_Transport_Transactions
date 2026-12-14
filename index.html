@@ -434,6 +434,7 @@ details.tbl>summary{cursor:pointer;font-size:12px;color:var(--pri);font-weight:6
   #print-area .ag-place{margin-top:14px}
   #print-area .ag-sign{width:100%;margin-top:18px;border-collapse:collapse;break-inside:avoid;page-break-inside:avoid;text-align:center}
   #print-area .ag-sign td{width:50%;vertical-align:top;padding:0 14px;border:none!important}
+  #print-area .ag-sign3 td{width:33.3%;padding:0 8px;font-size:.95em}
   #print-area .ag-sign .sp{height:70px;display:flex;align-items:center;justify-content:center}
   #print-area .ag-sign .mtr{border:1px dashed #999;color:#999;font-size:8.5px;padding:10px 8px}
   #print-area .ag-sign .nm{font-weight:700;text-decoration:underline}
@@ -2247,12 +2248,13 @@ body.viewer [data-edit]{display:none!important}
   <div class="modal-box" style="max-width:760px">
     <div class="modal-head"><b id="agr-title">Agreement baru</b><button class="btn sec sm" onclick="closeAgr()">Tutup</button></div>
     <div class="row">
-      <div><label>Jenis</label><select id="ag-Jenis" onchange="agrJenis()"><option>Perjanjian</option><option>Adendum</option><option>Surat Kesepakatan</option></select></div>
+      <div><label>Jenis</label><select id="ag-Jenis" onchange="agrJenis()"><option>Perjanjian</option><option>Adendum</option><option>Novasi</option><option>Surat Kesepakatan</option></select></div>
       <div><label>Template dokumen</label><select id="ag-Template" onchange="agrTpl()">
         <option value="self">Sewa, dioperasikan sendiri oleh penyewa</option>
         <option value="managed">Sewa dengan layanan Nuanu (pickup &amp; drop off)</option>
         <option value="facility">Surat kesepakatan fasilitas EV (perorangan)</option>
         <option value="addendum">Adendum perpanjangan</option>
+        <option value="novation">Novasi (pengalihan penyewa / ganti kepemilikan)</option>
         <option value="">Arsip saja (tanpa buat dokumen)</option>
       </select></div>
     </div>
@@ -2262,7 +2264,7 @@ body.viewer [data-edit]{display:none!important}
     </div>
     <label>Judul</label><input type="text" id="ag-Judul" autocomplete="off" placeholder="Otomatis dari template jika dikosongkan">
     <div class="row">
-      <div><label>Pihak kedua (nama perusahaan / perorangan)</label><input type="text" id="ag-Pihak" autocomplete="off" list="agr-pihak-list"></div>
+      <div><label id="ag-Pihak-l">Pihak kedua (nama perusahaan / perorangan)</label><input type="text" id="ag-Pihak" autocomplete="off" list="agr-pihak-list"></div>
       <div><label>Bentuk</label><select id="ag-Bentuk"><option>Badan Hukum</option><option>Perorangan</option></select></div>
     </div>
     <datalist id="agr-pihak-list"></datalist>
@@ -2277,6 +2279,21 @@ body.viewer [data-edit]{display:none!important}
     <div class="row hidden" id="ag-induk-w">
       <div><label>Perjanjian induk</label><select id="ag-Induk" onchange="agrIndukPick()"></select></div>
       <div><label>Tanggal perjanjian induk</label><input type="date" id="ag-IndukTgl"></div>
+    </div>
+    <div class="hidden" id="ag-nov-w" style="border:1px dashed #e0b25a;border-radius:10px;padding:8px 10px;margin:4px 0 8px;background:#fffdf7">
+      <div style="font-weight:600;margin-bottom:2px">Penyewa lama (dialihkan)</div>
+      <div class="muted" style="font-size:12px;margin-bottom:4px">Terisi otomatis dari perjanjian induk. Data di atas (Pihak, Diwakili, Alamat, Email) diisi dengan <b>penyewa baru</b> yang mengambil alih perjanjian.</div>
+      <div class="row">
+        <div><label>Nama penyewa lama</label><input type="text" id="ag-old-Pihak" autocomplete="off"></div>
+        <div><label>Bentuk</label><select id="ag-old-Bentuk"><option>Badan Hukum</option><option>Perorangan</option></select></div>
+      </div>
+      <div class="row">
+        <div><label>Diwakili oleh</label><input type="text" id="ag-old-Wakil" autocomplete="off"></div>
+        <div><label>Jabatan</label><input type="text" id="ag-old-Jabatan" autocomplete="off"></div>
+      </div>
+      <label>Alamat</label><input type="text" id="ag-old-Alamat" autocomplete="off">
+      <label>Alasan pengalihan</label><input type="text" id="ag-old-Alasan" autocomplete="off" value="perubahan kepemilikan usaha">
+      <div class="muted" style="font-size:12px;margin-top:4px">Saat disimpan, perjanjian induk otomatis berakhir sehari sebelum tanggal <b>Mulai</b> novasi; sejak tanggal itu sewa dan invoice beralih ke penyewa baru.</div>
     </div>
     <label style="margin-top:6px">Unit &amp; harga sewa per bulan</label>
     <div id="ag-items"></div>
@@ -6072,6 +6089,8 @@ function agrSum() {
 }
 function agrDur() {
   const a = $('ag-Mulai').value, n = Number($('ag-Bulan').value) || 0;
+  // novasi: tanggal selesai mengikuti perjanjian induk, lama bulan hanya informasi
+  if ($('ag-Jenis').value === 'Novasi' && a && $('ag-Selesai').value && document.activeElement !== $('ag-Bulan')) { $('ag-Bulan').value = agrMonths(a, $('ag-Selesai').value); return; }
   if (!a || !n) return;
   const [y, m, d] = a.split('-').map(Number), e = new Date(y, m - 1 + n, d - 1);
   $('ag-Selesai').value = isoOf(e);
@@ -6081,14 +6100,18 @@ function agrNoSuggest(force) {
   if (!force && $('ag-No').value) return;
   const [y, m] = t.split('-').map(Number);
   let max = 0;
-  AGR.forEach(r => { const mm = String(r.No || '').match(/^(\d{3})[A-Z]?\/WFV\/(?:ADD-[IVX]+\/)?(?:PK\/)?[IVX]+\/(\d{4})$/); if (mm && Number(mm[2]) === y) max = Math.max(max, Number(mm[1])); });
-  const add = $('ag-Jenis').value === 'Adendum', pk = $('ag-Template').value === 'facility';
-  $('ag-No').value = String(max + 1).padStart(3, '0') + '/WFV/' + (add ? 'ADD-I/PK/' : pk ? 'PK/' : '') + ROMAWI[m - 1] + '/' + y;
+  AGR.forEach(r => { const mm = String(r.No || '').match(/^(\d{3})[A-Z]?\/WFV\/(?:ADD-[IVX]+\/|NOV\/)?(?:PK\/)?[IVX]+\/(\d{4})$/); if (mm && Number(mm[2]) === y) max = Math.max(max, Number(mm[1])); });
+  const add = $('ag-Jenis').value === 'Adendum', nov = $('ag-Jenis').value === 'Novasi', pk = $('ag-Template').value === 'facility';
+  $('ag-No').value = String(max + 1).padStart(3, '0') + '/WFV/' + (add ? 'ADD-I/PK/' : nov ? 'NOV/PK/' : pk ? 'PK/' : '') + ROMAWI[m - 1] + '/' + y;
 }
 function agrJenis() {
-  const add = $('ag-Jenis').value === 'Adendum';
-  $('ag-induk-w').classList.toggle('hidden', !add);
+  const add = $('ag-Jenis').value === 'Adendum', nov = $('ag-Jenis').value === 'Novasi';
+  $('ag-induk-w').classList.toggle('hidden', !add && !nov);
   if (add && $('ag-Template').value !== '') $('ag-Template').value = 'addendum';
+  if (nov && $('ag-Template').value !== '') $('ag-Template').value = 'novation';
+  if (!nov && $('ag-Template').value === 'novation') $('ag-Template').value = 'self';
+  // nomor otomatis menyesuaikan jenis (ADD / NOV) bila belum diubah manual
+  if (!AGR_EDIT && (!$('ag-No').value || /^\d{3}\/WFV\//.test($('ag-No').value))) agrNoSuggest(true);
   if ($('ag-Jenis').value === 'Surat Kesepakatan' && $('ag-Template').value !== '') { $('ag-Template').value = 'facility'; $('ag-Bentuk').value = 'Perorangan'; }
   agrTpl();
 }
@@ -6097,12 +6120,27 @@ function agrTpl() {
   $('ag-managed-w').classList.toggle('hidden', t !== 'managed');
   $('ag-facility-w').classList.toggle('hidden', t !== 'facility');
   if (t === 'addendum') { $('ag-Jenis').value = 'Adendum'; $('ag-induk-w').classList.remove('hidden'); }
+  if (t === 'novation') { $('ag-Jenis').value = 'Novasi'; $('ag-induk-w').classList.remove('hidden'); }
+  const nov = $('ag-Jenis').value === 'Novasi';
+  $('ag-nov-w').classList.toggle('hidden', !nov);
+  $('ag-Pihak-l').textContent = nov ? 'Penyewa baru (yang mengambil alih)' : 'Pihak kedua (nama perusahaan / perorangan)';
   $('btn-agr-doc').classList.toggle('hidden', !t);
 }
 function agrIndukPick() {
   const p = AGR.find(r => r.Agr_ID === $('ag-Induk').value);
   if (!p) return;
   $('ag-IndukTgl').value = p.Tanggal || '';
+  if ($('ag-Jenis').value === 'Novasi') {   // penyewa lama dari induk; penyewa baru diisi manual
+    ['Pihak', 'Bentuk', 'Wakil', 'Jabatan', 'Alamat'].forEach(k => $('ag-old-' + k).value = p[k] || (k === 'Bentuk' ? 'Badan Hukum' : ''));
+    ['Departemen', 'Kode_Unit', 'Pajak'].forEach(k => $('ag-' + k).value = p[k] || $('ag-' + k).value);
+    if (p.Selesai) $('ag-Selesai').value = p.Selesai;
+    if (!$('ag-Mulai').value) $('ag-Mulai').value = today();
+    $('ag-Bulan').value = $('ag-Mulai').value && $('ag-Selesai').value ? agrMonths($('ag-Mulai').value, $('ag-Selesai').value) : $('ag-Bulan').value;
+    $('ag-items').innerHTML = ''; (agrDetail(p).items || []).forEach(it => agrItemAdd(it));
+    if (!agrItems().length) agrItemAdd({});
+    agrSum();
+    return;
+  }
   ['Pihak', 'Bentuk', 'Wakil', 'Jabatan', 'Alamat', 'Email', 'Departemen', 'Kode_Unit', 'Pajak'].forEach(k => { if (!$('ag-' + k).value || k === 'Pihak') $('ag-' + k).value = p[k] || $('ag-' + k).value; });
   if (!agrItems().length) { $('ag-items').innerHTML = ''; (agrDetail(p).items || []).forEach(it => agrItemAdd(it)); }
 }
@@ -6131,7 +6169,11 @@ function openAgr(id, preset) {
   $('agr-pihak-list').innerHTML = [...new Set(AGR.map(x => x.Pihak))].map(x => `<option value="${esc(x)}">`).join('');
   $('agr-dept-list').innerHTML = ALLOC_LOADED ? [...new Set(ALLOC.units.map(u => String(u.Department || '').trim()).filter(Boolean))].sort().map(x => `<option value="${esc(x)}">`).join('') : '';
   $('btn-agr-del').classList.toggle('hidden', !r);
-  $('ag-induk-w').classList.toggle('hidden', v.Jenis !== 'Adendum');
+  $('ag-induk-w').classList.toggle('hidden', v.Jenis !== 'Adendum' && v.Jenis !== 'Novasi');
+  const old = det.lama || {};
+  ['Pihak', 'Wakil', 'Jabatan', 'Alamat'].forEach(k => $('ag-old-' + k).value = old[k] || '');
+  $('ag-old-Bentuk').value = old.Bentuk || 'Badan Hukum';
+  $('ag-old-Alasan').value = old.alasan || 'perubahan kepemilikan usaha';
   agrTpl();
   if (!r) agrNoSuggest(!preset || !v.No);
   $('agr-modal').classList.remove('hidden');
@@ -6154,10 +6196,12 @@ function agrCollect() {
     Agr_ID: AGR_EDIT || '', Jenis: $('ag-Jenis').value, Template: tpl, No: $('ag-No').value.trim(), Tanggal: $('ag-Tanggal').value, Pihak: $('ag-Pihak').value.trim(),
     Bentuk: $('ag-Bentuk').value, Wakil: $('ag-Wakil').value.trim(), Jabatan: $('ag-Jabatan').value.trim(), Alamat: $('ag-Alamat').value.trim(), Email: $('ag-Email').value.trim(),
     Departemen: $('ag-Departemen').value.trim(), Kode_Unit: $('ag-Kode_Unit').value.trim(), Mulai: $('ag-Mulai').value, Selesai: $('ag-Selesai').value,
-    Pajak: $('ag-Pajak').value, Status: $('ag-Status').value, Catatan: $('ag-Catatan').value.trim(), Induk: $('ag-Jenis').value === 'Adendum' ? $('ag-Induk').value : '',
+    Pajak: $('ag-Pajak').value, Status: $('ag-Status').value, Catatan: $('ag-Catatan').value.trim(), Induk: $('ag-Jenis').value === 'Adendum' || $('ag-Jenis').value === 'Novasi' ? $('ag-Induk').value : '',
     Unit: items.map(x => x.qty + ' ' + x.nama).join(', '), Nilai_Bulan: items.reduce((a, x) => a + x.qty * x.harga, 0),
     Detail: { items, jam: $('ag-Jam').value.trim(), layanan: $('ag-Layanan').value.trim(), invoiceTgl: Number($('ag-InvTgl').value) || 1, indukTgl: $('ag-IndukTgl').value, indukNo: (AGR.find(x => x.Agr_ID === $('ag-Induk').value) || {}).No || '',
-      pengganti: $('ag-sub-on').checked ? { on: true, unit: $('ag-sub-unit').value.trim(), kode: $('ag-sub-kode').value.trim() } : null }
+      pengganti: $('ag-sub-on').checked ? { on: true, unit: $('ag-sub-unit').value.trim(), kode: $('ag-sub-kode').value.trim() } : null,
+      lama: $('ag-Jenis').value === 'Novasi' ? { Pihak: $('ag-old-Pihak').value.trim(), Bentuk: $('ag-old-Bentuk').value, Wakil: $('ag-old-Wakil').value.trim(), Jabatan: $('ag-old-Jabatan').value.trim(), Alamat: $('ag-old-Alamat').value.trim(), alasan: $('ag-old-Alasan').value.trim(),
+        indukMulai: (AGR.find(x => x.Agr_ID === $('ag-Induk').value) || {}).Mulai || '' } : null }
   };
   if (!d.Judul) d.Judul = agrTitle(d).id;
   else d.Judul = $('ag-Judul').value.trim();
@@ -6170,6 +6214,15 @@ async function saveAgr(withDoc) {
   if (!agrItems().length) return toast('Isi minimal satu unit');
   if (!d.Mulai || !d.Selesai) return toast('Isi tanggal mulai dan selesai');
   if (d.Jenis === 'Adendum' && !d.Induk && !d.Detail.indukTgl) return toast('Pilih perjanjian induk atau isi tanggalnya');
+  if (d.Jenis === 'Novasi') {
+    if (!d.Induk) return toast('Pilih perjanjian induk yang dialihkan');
+    if (!d.Detail.lama.Pihak) return toast('Isi nama penyewa lama');
+    if (d.Detail.lama.Pihak.toLowerCase() === d.Pihak.toLowerCase()) return toast('Penyewa baru harus berbeda dengan penyewa lama');
+    const ind = AGR.find(x => x.Agr_ID === d.Induk);
+    if (ind && ind.Mulai && d.Mulai <= ind.Mulai) return toast('Tanggal mulai novasi harus setelah tanggal mulai perjanjian induk');
+    if (!AGR_EDIT && !confirm(`Perjanjian ${ind ? ind.No || ind.Pihak : 'induk'} akan berakhir ${fmtTgl(isoOf(new Date(new Date(d.Mulai + 'T00:00:00').getTime() - 864e5)))}, lalu dilanjutkan oleh ${d.Pihak} mulai ${fmtTgl(d.Mulai)}.\n\nLanjutkan?`)) return;
+    d.Novasi_Induk = true;
+  }
   const b = $('btn-agr-save');
   b.disabled = true; b.textContent = 'Menyimpan...';
   try {
@@ -6205,6 +6258,7 @@ function agrTitle(d) {
   const motor = items.some(x => /motor|molis|bike|tyran|vfly|volta|alva|vinfast/i.test(x.nama)), buggy = items.some(x => /buggy|bus|car/i.test(x.nama));
   if (t === 'facility') return { id: 'Surat Kesepakatan Fasilitas Transportasi', en: 'Transportation Facility Cooperation Agreement Letter' };
   if (t === 'addendum') return { id: 'Adendum Perjanjian Sewa Kendaraan Listrik', en: 'Addendum to Electric Vehicle Rental Agreement' };
+  if (t === 'novation') return { id: 'Perjanjian Novasi Sewa Kendaraan Listrik', en: 'Novation Agreement of Electric Vehicle Rental' };
   if (t === 'managed') return { id: 'Perjanjian Sewa Buggy (Pickup & Drop Off)', en: 'Buggy Rental Agreement (Pickup & Drop Off)' };
   if (buggy && motor) return { id: 'Perjanjian Sewa Buggy dan Motor Listrik', en: 'Electric Buggy and Electric Motorcycle Rental Agreement' };
   if (motor) return { id: 'Perjanjian Sewa Motor Listrik', en: 'Electric Motorcycle Rental Agreement' };
@@ -6373,9 +6427,81 @@ function agrSign(r, title) {
     <td><div>${title ? esc(r.Pihak.toUpperCase()) : 'Pihak Kedua / Second Party<br>' + esc(r.Pihak.toUpperCase())}</div><div class="sp"><span class="mtr">Meterai</span></div><div class="nm">${esc((r.Wakil || r.Pihak).toUpperCase())}</div><div>${r.Bentuk === 'Perorangan' ? '&nbsp;' : esc(r.Jabatan || 'Direktur') + ' / ' + esc(agrJabEN(r.Jabatan))}</div></td>
   </tr></table>`;
 }
+// Tanda tangan novasi: Pihak Pertama (WFV), Pihak Kedua (penyewa lama), Pihak Ketiga (penyewa baru)
+function agrSign3(r, old) {
+  const col = (lblID, lblEN, nama, wakil, jab, bentuk, mtr) => `<td><div>${lblID} / ${lblEN}<br>${esc(String(nama || '').toUpperCase())}</div><div class="sp">${mtr ? '<span class="mtr">Meterai</span>' : ''}</div><div class="nm">${esc(String(wakil || nama || '').toUpperCase())}</div><div>${bentuk === 'Perorangan' ? '&nbsp;' : esc(jab || 'Direktur') + ' / ' + esc(agrJabEN(jab))}</div></td>`;
+  return `<table class="ag-sign ag-sign3"><tr>
+    ${col('Pihak Pertama', 'First Party', WFV.nama, WFV.wakil, WFV.jabID, 'Badan Hukum', false)}
+    ${col('Pihak Kedua', 'Second Party', old.Pihak, old.Wakil, old.Jabatan, old.Bentuk, true)}
+    ${col('Pihak Ketiga', 'Third Party', r.Pihak, r.Wakil, r.Jabatan, r.Bentuk, true)}
+  </tr></table>`;
+}
+// Identitas pihak untuk novasi
+function agrPartyTxt(p, labelID, labelEN) {
+  const nm = esc(String(p.Pihak || '-').toUpperCase());
+  if (p.Bentuk === 'Perorangan') return [
+    `<b>${nm}</b>${p.Alamat ? ', beralamat di ' + esc(p.Alamat) : ''} (untuk selanjutnya disebut “${labelID}”).`,
+    `<b>${nm}</b>${p.Alamat ? ', having the address at ' + esc(p.Alamat) : ''} (hereinafter referred to as the “${labelEN}”).`];
+  return [
+    `<b>${nm}</b>, sebuah badan hukum yang didirikan berdasarkan hukum Indonesia, memiliki dan tempat usaha utamanya di ${esc(p.Alamat || '-')}, dalam hal ini diwakili oleh ${esc(String(p.Wakil || '-').toUpperCase())} selaku ${esc(p.Jabatan || 'Direktur')} (untuk selanjutnya disebut “${labelID}”).`,
+    `<b>${nm}</b>, a legal entity established under Indonesian law, with its principal place of business at ${esc(p.Alamat || '-')}, represented herein by ${esc(String(p.Wakil || '-').toUpperCase())} as the ${esc(agrJabEN(p.Jabatan))} (hereinafter referred to as the “${labelEN}”).`];
+}
+function agrNovationHtml(r, head) {
+  const det = agrDetail(r), items = det.items || [], old = det.lama || {}, u = agrUnitsTxt(items), fee = agrFeeList(items, r.Pajak);
+  const ind = AGR.find(x => x.Agr_ID === r.Induk) || {}, indTgl = det.indukTgl || ind.Tanggal, indNo = det.indukNo || ind.No;
+  const prev = isoOf(new Date(new Date(r.Mulai + 'T00:00:00').getTime() - 864e5));
+  const why = old.alasan || 'perubahan kepemilikan usaha';
+  const whyEN = /kepemilikan/i.test(why) ? 'a change in the ownership of the business' : why;
+  const ref = [`Perjanjian Sewa${indNo ? ' Nomor ' + esc(indNo) : ''} tertanggal ${tglID(indTgl)} beserta seluruh perubahan dan/atau adendumnya (untuk selanjutnya disebut “Perjanjian”)`,
+    `the Rental Agreement${indNo ? ' Number ' + esc(indNo) : ''} dated ${tglEN(indTgl)}, including all amendments and/or addenda thereto (hereinafter referred to as the “Agreement”)`];
+  const arts = [
+    ['PENGALIHAN', 'TRANSFER', [
+      [`Terhitung sejak tanggal ${tglID(r.Mulai)} (“Tanggal Efektif”), Pihak Kedua mengalihkan seluruh hak dan kewajibannya berdasarkan Perjanjian kepada Pihak Ketiga, dan Pihak Ketiga menerima pengalihan tersebut serta menggantikan kedudukan Pihak Kedua sebagai penyewa dalam Perjanjian.`,
+       `With effect from ${tglEN(r.Mulai)} (the “Effective Date”), the Second Party transfers all of its rights and obligations under the Agreement to the Third Party, and the Third Party accepts such transfer and replaces the Second Party as the lessee under the Agreement.`],
+      ['Pihak Pertama dengan ini menyetujui pengalihan sebagaimana dimaksud pada ayat (1).', 'The First Party hereby consents to the transfer referred to in paragraph (1).'],
+      ['Sejak Tanggal Efektif, setiap rujukan kepada “Pihak Kedua” dalam Perjanjian dibaca sebagai rujukan kepada Pihak Ketiga.', 'As of the Effective Date, any reference to the “Second Party” in the Agreement shall be read as a reference to the Third Party.']]],
+    ['OBJEK, JANGKA WAKTU DAN BIAYA SEWA', 'OBJECT, TERM AND RENTAL FEE', [
+      [`Objek sewa yang dialihkan adalah ${u.id}${r.Kode_Unit ? ' (kode unit ' + esc(r.Kode_Unit) + ')' : ''} sebagaimana tercantum dalam Perjanjian (“Kendaraan”).`, `The rental object transferred is ${u.en}${r.Kode_Unit ? ' (unit code ' + esc(r.Kode_Unit) + ')' : ''} as set out in the Agreement (the “Vehicles”).`],
+      [`Jangka waktu sewa bagi Pihak Ketiga adalah sisa jangka waktu Perjanjian, yaitu sejak ${tglID(r.Mulai)} sampai dengan ${tglID(r.Selesai)}.`, `The rental term for the Third Party is the remaining term of the Agreement, from ${tglEN(r.Mulai)} until ${tglEN(r.Selesai)}.`],
+      [fee.id.replace(/^Para Pihak setuju /, 'Para Pihak setuju bahwa sejak Tanggal Efektif, '), fee.en.replace(/^The Parties agree (that )?/, 'The Parties agree that as of the Effective Date, ')],
+      ['Faktur pembayaran Biaya Sewa untuk periode sejak Tanggal Efektif diterbitkan oleh Pihak Pertama atas nama Pihak Ketiga. Biaya Sewa untuk bulan berjalan pada Tanggal Efektif dihitung secara prorata berdasarkan jumlah hari sewa masing-masing pihak.',
+       'Invoices for the Rental Fee for the period from the Effective Date shall be issued by the First Party in the name of the Third Party. The Rental Fee for the month in which the Effective Date falls shall be calculated on a pro-rata basis according to each party’s number of rental days.']]],
+    ['KEWAJIBAN SEBELUM TANGGAL EFEKTIF', 'OBLIGATIONS BEFORE THE EFFECTIVE DATE', [
+      [`Seluruh kewajiban Pihak Kedua yang timbul berdasarkan Perjanjian sampai dengan tanggal ${tglID(prev)}, termasuk namun tidak terbatas pada Biaya Sewa, denda keterlambatan, serta ganti rugi atas kerusakan dan/atau kehilangan Kendaraan, tetap menjadi tanggung jawab Pihak Kedua dan wajib diselesaikan oleh Pihak Kedua.`,
+       `All obligations of the Second Party arising under the Agreement up to ${tglEN(prev)}, including but not limited to the Rental Fee, late payment penalties, and compensation for damage to and/or loss of the Vehicles, shall remain the responsibility of the Second Party and shall be settled by the Second Party.`],
+      ['Dengan tetap memperhatikan ayat (1), sejak Tanggal Efektif Pihak Pertama membebaskan Pihak Kedua dari kewajiban berdasarkan Perjanjian yang timbul setelah Tanggal Efektif.', 'Subject to paragraph (1), as of the Effective Date the First Party releases the Second Party from obligations under the Agreement arising after the Effective Date.']]],
+    ['KONDISI KENDARAAN', 'CONDITION OF THE VEHICLES', [
+      ['Kendaraan tetap berada pada lokasi penggunaan dan dialihkan dalam kondisi sebagaimana adanya pada Tanggal Efektif. Para Pihak akan melakukan pengecekan kondisi Kendaraan dan hasilnya dicatat dalam Berita Acara Serah Terima antara Pihak Kedua dan Pihak Ketiga yang diketahui oleh Pihak Pertama.',
+       'The Vehicles remain at their place of use and are transferred in their condition as at the Effective Date. The Parties shall inspect the condition of the Vehicles and record the results in a Handover Report (BAST) between the Second Party and the Third Party, acknowledged by the First Party.'],
+      ['Kerusakan dan/atau kehilangan yang tercatat dalam Berita Acara Serah Terima sebagaimana dimaksud pada ayat (1) menjadi tanggung jawab Pihak Kedua.', 'Any damage and/or loss recorded in the Handover Report referred to in paragraph (1) shall be the responsibility of the Second Party.']]],
+    ['KETENTUAN LAIN', 'OTHER PROVISIONS', [
+      ['Seluruh ketentuan Perjanjian yang tidak diubah oleh Perjanjian Novasi ini tetap berlaku dan mengikat Pihak Pertama dan Pihak Ketiga.', 'All provisions of the Agreement not amended by this Novation Agreement remain in force and are binding upon the First Party and the Third Party.'],
+      [`Pemberitahuan kepada Pihak Ketiga berdasarkan Perjanjian disampaikan ke alamat ${esc(r.Alamat || '-')}${r.Email ? ', email ' + esc(r.Email) : ''}, perhatian ${esc(r.Wakil || r.Pihak)}.`, `Notices to the Third Party under the Agreement shall be sent to ${esc(r.Alamat || '-')}${r.Email ? ', email ' + esc(r.Email) : ''}, attention ${esc(r.Wakil || r.Pihak)}.`],
+      ['Perjanjian Novasi ini diatur oleh hukum Republik Indonesia. Setiap perselisihan diselesaikan terlebih dahulu secara musyawarah, dan apabila tidak tercapai dalam 30 (tiga puluh) hari kalender, diselesaikan melalui Pengadilan Negeri Tabanan.', 'This Novation Agreement is governed by the laws of the Republic of Indonesia. Any dispute shall first be settled amicably, and if not resolved within 30 (thirty) calendar days, shall be settled by the Tabanan District Court.'],
+      ['Perjanjian Novasi ini dibuat dalam bahasa Indonesia dan bahasa Inggris. Jika terdapat perbedaan penafsiran, versi bahasa Indonesia yang berlaku.', 'This Novation Agreement is made in Indonesian and English. In case of any discrepancy in interpretation, the Indonesian version shall prevail.']]]
+  ];
+  const p2 = agrPartyTxt(old, 'Pihak Kedua', 'Second Party'), p3 = agrPartyTxt(r, 'Pihak Ketiga', 'Third Party');
+  const body = arts.map((a, i) => agrRow(`<div class="ag-h">PASAL ${i + 1}<br>${a[0]}</div>`, `<div class="ag-h">ARTICLE ${i + 1}<br>${a[1]}</div>`) +
+    a[2].map((x, j) => agrRow(`<div class="ag-li"><span>${j + 1}.</span><div>${x[0]}</div></div>`, `<div class="ag-li"><span>${j + 1}.</span><div>${x[1]}</div></div>`)).join('')).join('');
+  return `<div class="ag-doc">${head}<table class="ag-tbl">
+    ${agrRow(`Perjanjian Novasi ini (“Perjanjian Novasi”) dibuat pada tanggal ${tglID(r.Tanggal || today())} oleh dan antara:`, `This Novation Agreement (“Novation Agreement”) is made on ${tglEN(r.Tanggal || today())} by and between:`)}
+    ${agrRow(agrParties(r)[0][0], agrParties(r)[0][1])}
+    ${agrRow(p2[0], p2[1])}
+    ${agrRow(p3[0].replace(/\.$/, '.'), p3[1])}
+    ${agrRow('Pihak Pertama, Pihak Kedua dan Pihak Ketiga secara bersama-sama disebut “Para Pihak”.', 'The First Party, the Second Party and the Third Party are collectively referred to as the “Parties”.')}
+    ${agrRow('BAHWA:', 'WHEREAS:')}
+    ${[[`Pihak Pertama dan Pihak Kedua telah menandatangani ${ref[0]}, yang berlaku sampai dengan ${tglID(r.Selesai)}.`, `The First Party and the Second Party have entered into ${ref[1]}, which is valid until ${tglEN(r.Selesai)}.`],
+       [`Sehubungan dengan ${esc(why)}, Pihak Kedua bermaksud mengalihkan seluruh hak dan kewajibannya berdasarkan Perjanjian kepada Pihak Ketiga, dan Pihak Ketiga bersedia menerima pengalihan tersebut.`, `In connection with ${esc(whyEN)}, the Second Party intends to transfer all of its rights and obligations under the Agreement to the Third Party, and the Third Party is willing to accept such transfer.`],
+       ['Pihak Pertama bersedia menyetujui pengalihan tersebut dengan syarat dan ketentuan dalam Perjanjian Novasi ini.', 'The First Party is willing to consent to such transfer under the terms and conditions of this Novation Agreement.']]
+      .map((x, i) => agrRow(`<div class="ag-li"><span>${'abc'[i]}.</span><div>${x[0]}</div></div>`, `<div class="ag-li"><span>${'abc'[i]}.</span><div>${x[1]}</div></div>`)).join('')}
+    ${agrRow('Para Pihak sepakat membuat Perjanjian Novasi dengan syarat dan ketentuan sebagai berikut:', 'The Parties agree to enter into this Novation Agreement under the following terms and conditions:')}
+    ${body}
+    ${agrRow('Perjanjian Novasi ini dibuat dan ditandatangani dalam 3 (tiga) rangkap yang masing-masing mempunyai kekuatan hukum yang sama, merupakan bagian yang tidak terpisahkan dari Perjanjian, dan berlaku sejak ditandatangani.', 'This Novation Agreement is made and signed in 3 (three) counterparts, each having the same legal force, forms an integral part of the Agreement, and is effective from the date of signature.')}
+  </table><div class="ag-place">Tabanan, ${esc(tglID(r.Tanggal || today()))}</div>${agrSign3(r, old)}</div>`;
+}
 function agrDocHtml(r) {
   const det = agrDetail(r), t = agrTitle(r), items = det.items || [];
-  const head = `<div class="ag-title"><div>${esc(t.id.toUpperCase())}</div><div>${esc(t.en.toUpperCase())}</div>${r.No ? `<div class="ag-no">${r.Jenis === 'Adendum' ? 'No.' : 'Nomor:'} ${esc(r.No)}</div>` : ''}</div>`;
+  const head = `<div class="ag-title"><div>${esc(t.id.toUpperCase())}</div><div>${esc(t.en.toUpperCase())}</div>${r.No ? `<div class="ag-no">${r.Jenis === 'Adendum' || r.Jenis === 'Novasi' ? 'No.' : 'Nomor:'} ${esc(r.No)}</div>` : ''}</div>`;
   if (r.Template === 'facility') {
     const it = items[0] || { nama: 'EV Bike', qty: 1, harga: 0 }, tot = items.reduce((a, x) => a + x.qty * x.harga, 0), n = agrMonths(r.Mulai, r.Selesai), u = agrUnitsTxt(items);
     const pts = [
@@ -6402,6 +6528,7 @@ function agrDocHtml(r) {
       ${agrRow('Kedua belah pihak dengan ini menyatakan bahwa mereka telah membaca, memahami, dan menyetujui seluruh syarat dan ketentuan yang tercantum dalam kesepakatan ini.', 'Both parties hereby declare that they have read, understood, and agreed to all the terms and conditions set forth in this agreement.')}
     </table><div class="ag-place">Tabanan, ${esc(tglID(r.Tanggal || today()))}</div>${agrSign(r)}</div>`;
   }
+  if (r.Template === 'novation') return agrNovationHtml(r, head);
   if (r.Template === 'addendum') {
     const tot = items.reduce((a, x) => a + x.qty * x.harga, 0), u = agrUnitsTxt(items), n = agrMonths(r.Mulai, r.Selesai), fee = agrFeeList(items, r.Pajak);
     const ind = AGR.find(x => x.Agr_ID === r.Induk) || {}, indTgl = det.indukTgl || ind.Tanggal, indNo = det.indukNo || ind.No;
@@ -7286,7 +7413,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '8 Des 2026 · simpan prorata agreement';
+const APP_VER = '14 Des 2026 · novasi agreement';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
