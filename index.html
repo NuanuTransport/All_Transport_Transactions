@@ -754,6 +754,7 @@ body.viewer [data-edit]{display:none!important}
   <button data-v="div" onclick="show('div')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>Divisi</button>
   <button data-v="income" onclick="show('income')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg></span><span>Income</span></button>
   <button data-v="kdab" onclick="show('kdab')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M3 11h18"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/></svg></span><span>KDAB</span></button>
+  <button data-v="meal" onclick="show('meal')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><path d="M4 12a8 8 0 0 0 16 0"/><path d="M9 4c0 1.5 1 1.5 1 3M13 4c0 1.5 1 1.5 1 3"/></svg></span><span>Staff Meal</span></button>
   <button data-v="pr" onclick="show('pr')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h11.2L21 7H6.2"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg></span><span>Purchase</span></button>
   <button data-v="list" onclick="show('list')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 15h2"/></svg></span><span>Cash Advance</span></button>
   <button data-v="alloc" onclick="show('alloc')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V9l2-4h10l2 4v7"/><path d="M3 16h18v2H3z"/><circle cx="7.5" cy="13" r="1"/><circle cx="16.5" cy="13" r="1"/></svg></span><span>Alokasi EV</span></button>
@@ -1638,6 +1639,31 @@ body.viewer [data-edit]{display:none!important}
   </section>
 
   <!-- PENGGUNA & LOG AKTIVITAS (Head) -->
+  <!-- STAFF MEAL SERVICE (LAST MILE) -->
+  <section id="view-meal" class="hidden">
+    <div class="page-head">
+      <div><h2>Staff Meal Service</h2><div class="muted">Pre-order makan siang staff lewat bot @nuanu_lastmile_bot, diantar tim Last Mile. Income masuk divisi Last Mile.</div></div>
+      <div class="ctrl" style="flex-wrap:wrap">
+        <select id="ml-periode" onchange="loadMeal()"></select>
+        <button class="btn sec" style="margin:0" onclick="loadMeal(true)">Muat ulang</button>
+        <button class="btn" style="margin:0" onclick="printMeal()">Cetak Laporan</button>
+        <a class="btn sec" style="margin:0" id="ml-sheet" target="_blank" rel="noopener">Buka sheet</a>
+      </div>
+    </div>
+    <div class="stats" id="ml-stats"></div>
+    <div class="card"><h2>Per hari</h2><div class="tablewrap"><table>
+      <thead><tr><th>Tanggal</th><th class="num">Pesanan</th><th class="num">Porsi</th><th class="num">Penjualan</th><th class="num">Ke merchant</th><th class="num">Margin</th></tr></thead>
+      <tbody id="ml-day"></tbody></table></div></div>
+    <div class="card"><h2>Per merchant &amp; menu</h2><div class="tablewrap"><table>
+      <thead><tr><th>Merchant</th><th>Menu</th><th class="num">Porsi</th><th class="num">Penjualan</th><th class="num">Ke merchant</th><th class="num">Margin</th></tr></thead>
+      <tbody id="ml-menu"></tbody></table></div></div>
+    <div class="card"><h2>Daftar pesanan</h2>
+      <div class="hint">Yang dihitung sebagai income: pesanan yang sudah dibayar / dikonfirmasi call center. Pesanan batal atau belum dibayar ditampilkan samar dan tidak dihitung.</div>
+      <div class="tablewrap"><table>
+      <thead><tr><th>Tanggal</th><th>Order</th><th>Pemesan / lokasi</th><th>Menu</th><th class="num">Porsi</th><th class="num">Total</th><th>Status</th></tr></thead>
+      <tbody id="ml-orders"></tbody></table></div></div>
+  </section>
+
   <!-- TAXI LOKAL KDAB (KOPERASI KENCANA) -->
   <section id="view-kdab" class="hidden">
     <div class="page-head">
@@ -3419,7 +3445,7 @@ async function odooUndo() {
 
 function show(view) {
   if (isSvc() && view !== 'alloc') view = 'alloc';
-  ['list', 'new', 'detail', 'income', 'pr', 'summary', 'users', 'alloc', 'kdab', 'agr', 'remind', 'div'].forEach(v => $('view-' + v).classList.toggle('hidden', v !== view));
+  ['list', 'new', 'detail', 'income', 'pr', 'summary', 'users', 'alloc', 'kdab', 'agr', 'remind', 'div', 'meal'].forEach(v => $('view-' + v).classList.toggle('hidden', v !== view));
   toggleNav(false);
   CUR_VIEW = view;
   const navV = (view === 'new' || view === 'detail') ? 'list' : view;
@@ -3429,6 +3455,7 @@ function show(view) {
   if (view === 'remind') renderRemind();
   if (view === 'income' && !INCOME_LOADED) loadIncome();
   if (view === 'kdab') initKdab();
+  if (view === 'meal') initMeal();
   if (view === 'list' && $('tu-periode').value) loadTopups();   // saldo top up selalu terbaru setelah pemakaian di halaman CA
   if (view === 'pr' && !PR_LOADED) loadPR();
   if (view === 'summary') { loadSummary(); dashDvTabs(); }
@@ -3443,7 +3470,7 @@ function show(view) {
 
 // ---------- COCOKKAN DENGAN LAPORAN FINANCE ----------
 let FIN = null, FIN_TAB = 'full';
-const finSrcLbl = { WO: 'WO Bus & Buggy', MECH: 'Mekanik', RENT: 'Sewa EV', TAXI: 'Taxi', KDAB: 'KDAB', WATER: 'Air mineral', AGR: 'Agreement' };
+const finSrcLbl = { WO: 'WO Bus & Buggy', MECH: 'Mekanik', RENT: 'Sewa EV', TAXI: 'Taxi', KDAB: 'KDAB', WATER: 'Air mineral', MEAL: 'Staff Meal', AGR: 'Agreement' };
 // ---------- DEPARTEMEN TAXI ----------
 let TD = null, TD_TAB = 'unk', TP = null, TP_YM = '', TR = null;
 const TD_SRC = { sheet: 'Dari kolom COMPANY', pribadi: 'Bayar pribadi (Direct order)', bayar: 'Dari PAYMENT', manual: 'Diisi admin', riwayat: 'Perkiraan dari riwayat', lain: 'Nama di luar daftar', kosong: 'Belum diketahui' };
@@ -4901,14 +4928,14 @@ async function delRentalAdj(id) {
 // - Tagihan: perlu ditagih dan dipantau pembayarannya (perusahaan / departemen, direct order bulanan, WO, mekanik, income manual)
 const isLangsung = r => {
   const p = String(r.Sync_Key || '').split('|');
-  return p[0] === 'WATER' || p[0] === 'KDAB' || (p[0] === 'TAXI' && p[2] === 'DIRECT');
+  return p[0] === 'WATER' || p[0] === 'KDAB' || p[0] === 'MEAL' || (p[0] === 'TAXI' && p[2] === 'DIRECT');
 };
 const periodeOf = r => String(r.Tanggal).slice(0, 7);
 // ---------- INCOME PER TRANSAKSI (data harian asli dari sheet sumber) ----------
 // Bawaan: daftar per tanggal (setiap transaksi). Pilihan terakhir diingat di perangkat ini.
 let INC_VIEW = (() => { try { return localStorage.getItem('tf-inc-view') === 'bulan' ? 'bulan' : 'trx'; } catch (e) { return 'trx'; } })(), IT = null, IT_REQ = 0, IT_BUSY = false;
 (f => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', f) : f())(() => { try { if (INC_VIEW !== 'trx') setIncViewUI(INC_VIEW); } catch (e) {} });
-const IT_SRC = { MANUAL: 'Input manual', TAXI: 'Taxi / Guest Mobility', WO: 'Work Order Bus & Buggy', MECH: 'Jasa Servis / Mekanik', KDAB: 'Komisi KDAB 15%', WATER: 'Penjualan Air Mineral' };
+const IT_SRC = { MANUAL: 'Input manual', TAXI: 'Taxi / Guest Mobility', WO: 'Work Order Bus & Buggy', MECH: 'Jasa Servis / Mekanik', KDAB: 'Komisi KDAB 15%', WATER: 'Penjualan Air Mineral', MEAL: 'Staff Meal Service' };
 function setIncViewUI(v) {
   document.querySelectorAll('#ff-view button').forEach(b => b.classList.toggle('active', b.dataset.v === v));
   $('ff-trx-w').style.display = v === 'trx' ? 'flex' : 'none';
@@ -4941,7 +4968,7 @@ function renderIncomeTrx(lang, fd, fsd, fs, fq) {
   // Income yang tidak punya rincian harian (input manual, sewa EV, invoice agreement) ikut dicantumkan di tanggalnya
   const dari = IT.dari || $('ff-dari').value, sampai = IT.sampai || $('ff-sampai').value;
   const hasTrx = new Set(IT.rows.map(x => x.id));
-  const extra = INCOME.filter(r => !hasTrx.has(r.Income_ID) && !/^(TAXI|WO|MECH|KDAB|WATER)\|/.test(String(r.Sync_Key || '')))
+  const extra = INCOME.filter(r => !hasTrx.has(r.Income_ID) && !/^(TAXI|WO|MECH|KDAB|WATER|MEAL)\|/.test(String(r.Sync_Key || '')))
     .map(r => ({ t: String(r.Tgl_Trx || r.Tanggal).slice(0, 10), id: r.Income_ID, src: r.Auto ? String(r.Sync_Key).split('|')[0] : 'MANUAL', ket: r.Keterangan || '', n: Number(r.Nominal || 0) }))
     .filter(x => x.t >= dari && x.t <= sampai);
   const cnt = {}; IT.rows.forEach(x => cnt[x.id] = (cnt[x.id] || 0) + 1);
@@ -4981,7 +5008,7 @@ const INC_CATS = ['Work Order', 'Rental', 'Direct Sales'];
 function incCat(r) {
   const k = String(r && r.Sync_Key || ''), p = k.split('|'), sm = String(r && r.Sumber || '');
   if (p[0] === 'RENT' || p[0] === 'AGR' || /sewa|rental/i.test(sm)) return 'Rental';
-  if (p[0] === 'WATER' || p[0] === 'KDAB' || (p[0] === 'TAXI' && p[2] === 'DIRECT') || /penjualan|sales|air mineral/i.test(sm)) return 'Direct Sales';
+  if (p[0] === 'WATER' || p[0] === 'KDAB' || p[0] === 'MEAL' || (p[0] === 'TAXI' && p[2] === 'DIRECT') || /penjualan|sales|air mineral|staff meal/i.test(sm)) return 'Direct Sales';
   return 'Work Order';
 }
 const incCatTag = r => { const c = incCat(r); return `<span class="tag cat-${c === 'Rental' ? 'rent' : c === 'Direct Sales' ? 'ds' : 'wo'}">${c}</span>`; };
@@ -7417,7 +7444,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '17 Des 2026 · rekening transfer JC WO luar Nuanu';
+const APP_VER = '17 Des 2026 · Staff Meal Service';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
@@ -8070,6 +8097,86 @@ async function kdPreview(refresh) {
   d.close();
   f.style.width = (W + Math.round(24 * PX_MM)) + 'px';
   setTimeout(() => { try { f.style.height = (d.body.scrollHeight + 4) + 'px'; } catch (e) {} }, 50);
+}
+
+// ---------- STAFF MEAL SERVICE (LAST MILE) ----------
+// Data dari sheet Nuanu Last Mile Staff Meal Services (tab Orders + OrderItems). Margin = penjualan - pembayaran ke merchant.
+let MEAL = null; const MEAL_CACHE = {};
+function initMeal() {
+  const el = $('ml-periode');
+  if (!el.options.length) {
+    const opts = [], d = new Date(); d.setDate(1);
+    for (let i = 0; i < 12; i++) { const y = ym(d); if (y < '2026-12') break; opts.push(`<option value="${y}">${esc(fmtPeriode(y))}</option>`); d.setMonth(d.getMonth() - 1); }
+    el.innerHTML = opts.join('') || `<option value="${thisMonth()}">${esc(fmtPeriode(thisMonth()))}</option>`;
+  }
+  loadMeal();
+}
+async function loadMeal(force) {
+  const p = $('ml-periode').value || thisMonth();
+  if (force) delete MEAL_CACHE[p];
+  $('ml-orders').innerHTML = '<tr><td colspan="7" class="muted">Memuat...</td></tr>';
+  try { MEAL = MEAL_CACHE[p] || (MEAL_CACHE[p] = await apiGet({ action: 'meal', periode: p })); }
+  catch (e) { $('ml-orders').innerHTML = `<tr><td colspan="7" class="neg">Gagal: ${esc(e.message)}</td></tr>`; return; }
+  renderMeal();
+}
+function mealSum() {
+  const ok = (MEAL.orders || []).filter(o => o.ok), day = {};
+  ok.forEach(o => { const d = day[o.tgl] = day[o.tgl] || { n: 0, porsi: 0, jual: 0, modal: 0 }; d.n++; d.porsi += o.porsi; d.jual += o.total; d.modal += o.merchant; });
+  const t = ok.reduce((a, o) => ({ n: a.n + 1, porsi: a.porsi + o.porsi, jual: a.jual + o.total, modal: a.modal + o.merchant }), { n: 0, porsi: 0, jual: 0, modal: 0 });
+  const menu = (MEAL.menu || []).slice().sort((a, b) => a.merchant.localeCompare(b.merchant) || b.qty - a.qty);
+  return { ok, day, t, menu, batal: (MEAL.orders || []).length - ok.length };
+}
+function renderMeal() {
+  if (!MEAL) return;
+  $('ml-sheet').href = MEAL.sheet || '#';
+  const S = mealSum(), t = S.t;
+  $('ml-stats').innerHTML = [
+    ['Pesanan dibayar', t.n, S.batal ? S.batal + ' batal / belum dibayar' : ''],
+    ['Porsi', t.porsi, Object.keys(S.day).length + ' hari'],
+    ['Penjualan (income)', rp(t.jual), 'dibayar staff'],
+    ['Ke merchant', rp(t.modal), 'HPP'],
+    ['Margin Last Mile', rp(t.jual - t.modal), t.porsi ? rp((t.jual - t.modal) / t.porsi) + ' / porsi' : '']
+  ].map(x => `<div class="stat"><div class="l">${esc(x[0])}</div><div class="v">${typeof x[1] === 'number' ? x[1].toLocaleString('id-ID') : x[1]}</div><div class="muted">${esc(x[2])}</div></div>`).join('');
+  const days = Object.keys(S.day).sort();
+  $('ml-day').innerHTML = days.length ? days.map(d => { const x = S.day[d]; return `<tr><td class="nw">${esc(fmtTgl(d))}</td><td class="num">${x.n}</td><td class="num">${x.porsi}</td><td class="num">${rp(x.jual)}</td><td class="num">${rp(x.modal)}</td><td class="num"><b>${rp(x.jual - x.modal)}</b></td></tr>`; }).join('') +
+    `<tr class="tot"><td><b>Total</b></td><td class="num"><b>${t.n}</b></td><td class="num"><b>${t.porsi}</b></td><td class="num"><b>${rp(t.jual)}</b></td><td class="num"><b>${rp(t.modal)}</b></td><td class="num"><b>${rp(t.jual - t.modal)}</b></td></tr>`
+    : '<tr><td colspan="6" class="muted">Belum ada pesanan yang dibayar di bulan ini.</td></tr>';
+  $('ml-menu').innerHTML = S.menu.length ? S.menu.map(m => `<tr><td>${esc(m.merchant)}</td><td>${esc(m.item)}</td><td class="num">${m.qty}</td><td class="num">${rp(m.jual)}</td><td class="num">${rp(m.modal)}</td><td class="num">${rp(m.jual - m.modal)}</td></tr>`).join('')
+    : '<tr><td colspan="6" class="muted">Belum ada data menu.</td></tr>';
+  const all = MEAL.orders || [];
+  $('ml-orders').innerHTML = all.length ? all.map(o => `<tr style="${o.ok ? '' : 'opacity:.5'}"><td class="nw">${esc(fmtTgl(o.tgl))}</td><td class="nw">${esc(o.id)}</td>
+    <td>${esc(o.nama)}<div class="muted">${esc(o.lokasi)}</div></td><td>${esc(o.items)}</td><td class="num">${o.porsi}</td><td class="num">${rp(o.total)}</td>
+    <td>${esc(o.status)}${o.ok ? '' : '<div class="muted">tidak dihitung</div>'}</td></tr>`).join('') : '<tr><td colspan="7" class="muted">Belum ada pesanan di bulan ini.</td></tr>';
+}
+async function printMeal() {
+  if (!MEAL) return toast('Data belum termuat');
+  const S = mealSum(), t = S.t, per = fmtPeriodeEn(MEAL.periode);
+  if (!t.n) return toast('Belum ada pesanan yang dibayar di bulan ini');
+  const days = Object.keys(S.day).sort();
+  const byMer = {}; S.menu.forEach(m => { const x = byMer[m.merchant] = byMer[m.merchant] || { qty: 0, jual: 0, modal: 0 }; x.qty += m.qty; x.jual += m.jual; x.modal += m.modal; });
+  $('print-area').innerHTML = `
+    <div class="inv-top"><div>${logoTag()}</div>
+      <div class="inv-title"><h1>STAFF MEAL SERVICE REPORT</h1><div class="p-sub">Nuanu Last Mile &middot; Transport Department</div></div>
+      <table class="inv-meta"><tr><td>Period</td><td><b>${esc(per)}</b></td></tr><tr><td>Date</td><td>${esc(fmtTgl(today()))}</td></tr></table></div>
+    <h3>Summary</h3>
+    <table class="inv-table">
+      <tr><th>Paid orders</th><th>Portions</th><th>Sales (income)</th><th>Paid to merchants</th><th>Last Mile margin</th></tr>
+      <tr><td class="num">${t.n}</td><td class="num">${t.porsi}</td><td class="num">${rp(t.jual)}</td><td class="num">${rp(t.modal)}</td><td class="num"><b>${rp(t.jual - t.modal)}</b></td></tr>
+    </table>
+    ${Object.keys(byMer).length ? `<h3>By merchant</h3><table class="inv-table"><tr><th>Merchant</th><th>Portions</th><th>Sales</th><th>Paid to merchant</th><th>Margin</th></tr>
+      ${Object.keys(byMer).sort().map(k => { const x = byMer[k]; return `<tr><td>${esc(k)}</td><td class="num">${x.qty}</td><td class="num">${rp(x.jual)}</td><td class="num">${rp(x.modal)}</td><td class="num">${rp(x.jual - x.modal)}</td></tr>`; }).join('')}</table>` : ''}
+    <h3>By day</h3>
+    <table class="inv-table"><tr><th>Date</th><th>Orders</th><th>Portions</th><th>Sales</th><th>Paid to merchants</th><th>Margin</th></tr>
+      ${days.map(d => { const x = S.day[d]; return `<tr><td class="nw">${esc(fmtTgl(d))}</td><td class="num">${x.n}</td><td class="num">${x.porsi}</td><td class="num">${rp(x.jual)}</td><td class="num">${rp(x.modal)}</td><td class="num">${rp(x.jual - x.modal)}</td></tr>`; }).join('')}
+      <tr class="inv-total"><td>Total</td><td class="num">${t.n}</td><td class="num">${t.porsi}</td><td class="num">${rp(t.jual)}</td><td class="num">${rp(t.modal)}</td><td class="num">${rp(t.jual - t.modal)}</td></tr></table>
+    <h3>Orders</h3>
+    <table class="inv-table"><tr><th>No</th><th>Date</th><th>Order</th><th>Staff / location</th><th>Menu</th><th>Portions</th><th>Total</th></tr>
+      ${S.ok.map((o, i) => `<tr><td>${i + 1}</td><td class="nw">${esc(fmtTgl(o.tgl))}</td><td class="nw">${esc(o.id)}</td><td>${esc(o.nama)}${o.lokasi ? '<br><span class="muted-p">' + esc(o.lokasi) + '</span>' : ''}</td><td>${esc(o.items)}</td><td class="num">${o.porsi}</td><td class="num">${rp(o.total)}</td></tr>`).join('')}</table>
+    <div class="inv-end"><div class="inv-note">Sales = amount paid by staff (menu price + Rp ${Number(MEAL.markup || 0).toLocaleString('id-ID')} service fee per portion). Cancelled and unpaid orders are excluded.</div>
+      <div class="p-foot">Printed ${esc(printedAt())} &middot; Data source: Nuanu Last Mile Staff Meal Services</div></div>`;
+  await waitImages();
+  setPageSize('A4');
+  printAs(`Staff Meal Service Report - ${per}`);
 }
 
 function kdPrintRange() { const r = krRange(); if (r) kdPrint(r[0], r[1]); }
@@ -11856,7 +11963,7 @@ function reportSheets(d) {
   // ---- Expenses
   const E = [[{ v: 'Expenses - ' + per, s: 'title' }], [{ v: gen, s: 'sub' }], [],
     H(['Date', 'Division', 'Type', 'Category', 'Description', 'Unit', 'Reference', 'PIC / Vendor', '>Amount'])];
-  const jenisEn = { 'Pemakaian CA': 'Cash advance', 'CA (sheet lama)': 'Cash advance (old sheet)', 'WO Departemen': 'WO to department', 'HPP Air Mineral': 'Mineral water COGS' };
+  const jenisEn = { 'Pemakaian CA': 'Cash advance', 'CA (sheet lama)': 'Cash advance (old sheet)', 'WO Departemen': 'WO to department', 'HPP Air Mineral': 'Mineral water COGS', 'HPP Staff Meal': 'Staff meal (paid to merchants)' };
   d.expense.forEach(r => E.push([{ v: r.Tanggal, s: 'date' }, r.Divisi, jenisEn[r.Jenis] || r.Jenis, r.Kategori, r.Keterangan, r.Unit, r.Ref, r.Pihak, r.Nominal]));
   E.push([{ v: 'Total', s: 'b' }, ...Array(7).fill({ v: '', s: 'b' }), { v: te, s: 'moneyb' }]);
 
