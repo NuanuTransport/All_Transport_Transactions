@@ -1642,7 +1642,7 @@ body.viewer [data-edit]{display:none!important}
   <!-- STAFF MEAL SERVICE (LAST MILE) -->
   <section id="view-meal" class="hidden">
     <div class="page-head">
-      <div><h2>Staff Meal Service</h2><div class="muted">Pre-order makan siang staff lewat bot @nuanu_lastmile_bot, diantar tim Last Mile. Income masuk divisi Last Mile.</div></div>
+      <div><h2>Staff Meal Service</h2><div class="muted">Pre-order makan siang staff lewat bot @nuanu_lastmile_bot, diantar tim Last Mile. Income Last Mile = margin (Rp 2.000 / porsi); uang menu adalah titipan untuk merchant.</div></div>
       <div class="ctrl" style="flex-wrap:wrap">
         <select id="ml-periode" onchange="loadMeal()"></select>
         <button class="btn sec" style="margin:0" onclick="loadMeal(true)">Muat ulang</button>
@@ -1651,11 +1651,36 @@ body.viewer [data-edit]{display:none!important}
       </div>
     </div>
     <div class="stats" id="ml-stats"></div>
+    <div class="card">
+      <div class="card-head" style="align-items:flex-end;flex-wrap:wrap;gap:8px">
+        <div><h2 style="margin:0">Pembayaran ke merchant</h2><div class="muted">Uang titipan staff yang harus diteruskan ke merchant, per hari per merchant.</div></div>
+        <div class="ctrl" style="flex-wrap:wrap">
+          <input type="date" id="ml-tgl" style="width:auto;margin:0" title="Tanggal bayar">
+          <button class="btn sm" style="margin:0" onclick="mealPay('mer', true)">Tandai dibayar</button>
+          <button class="btn sec sm" style="margin:0" onclick="mealPay('mer', false)">Batalkan</button>
+        </div>
+      </div>
+      <div class="tablewrap"><table>
+        <thead><tr><th style="width:28px"><input type="checkbox" onchange="mealAll('mer', this.checked)"></th><th>Tanggal</th><th>Merchant</th><th class="num">Porsi</th><th class="num">Harus dibayar</th><th>Status</th></tr></thead>
+        <tbody id="ml-mer"></tbody></table></div>
+    </div>
+    <div class="card" id="ml-ref-card">
+      <div class="card-head" style="align-items:flex-end;flex-wrap:wrap;gap:8px">
+        <div><h2 style="margin:0">Refund ke staff</h2><div class="muted">Pesanan batal setelah staff transfer. Tandai bila uang sudah dikembalikan.</div></div>
+        <div class="ctrl" style="flex-wrap:wrap">
+          <button class="btn sm" style="margin:0" onclick="mealPay('ref', true)">Tandai sudah dikembalikan</button>
+          <button class="btn sec sm" style="margin:0" onclick="mealPay('ref', false)">Batalkan</button>
+        </div>
+      </div>
+      <div class="tablewrap"><table>
+        <thead><tr><th style="width:28px"><input type="checkbox" onchange="mealAll('ref', this.checked)"></th><th>Tanggal</th><th>Order</th><th>Staff</th><th class="num">Nominal</th><th>Status</th></tr></thead>
+        <tbody id="ml-ref"></tbody></table></div>
+    </div>
     <div class="card"><h2>Per hari</h2><div class="tablewrap"><table>
-      <thead><tr><th>Tanggal</th><th class="num">Pesanan</th><th class="num">Porsi</th><th class="num">Penjualan</th><th class="num">Ke merchant</th><th class="num">Margin</th></tr></thead>
+      <thead><tr><th>Tanggal</th><th class="num">Pesanan</th><th class="num">Porsi</th><th class="num">Dibayar staff</th><th class="num">Ke merchant</th><th class="num">Margin (income)</th></tr></thead>
       <tbody id="ml-day"></tbody></table></div></div>
     <div class="card"><h2>Per merchant &amp; menu</h2><div class="tablewrap"><table>
-      <thead><tr><th>Merchant</th><th>Menu</th><th class="num">Porsi</th><th class="num">Penjualan</th><th class="num">Ke merchant</th><th class="num">Margin</th></tr></thead>
+      <thead><tr><th>Merchant</th><th>Menu</th><th class="num">Porsi</th><th class="num">Dibayar staff</th><th class="num">Ke merchant</th><th class="num">Margin</th></tr></thead>
       <tbody id="ml-menu"></tbody></table></div></div>
     <div class="card"><h2>Daftar pesanan</h2>
       <div class="hint">Yang dihitung sebagai income: pesanan yang sudah dibayar / dikonfirmasi call center. Pesanan batal atau belum dibayar ditampilkan samar dan tidak dihitung.</div>
@@ -7444,7 +7469,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '17 Des 2026 · Staff Meal Service';
+const APP_VER = '17 Des 2026 · Staff Meal margin, merchant & refund';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
@@ -8130,12 +8155,14 @@ function renderMeal() {
   if (!MEAL) return;
   $('ml-sheet').href = MEAL.sheet || '#';
   const S = mealSum(), t = S.t;
+  const mer = MEAL.merchants || [], ref = MEAL.refunds || [];
+  const owe = mer.filter(m => !m.paid), refOpen = ref.filter(r => !r.done);
   $('ml-stats').innerHTML = [
-    ['Pesanan dibayar', t.n, S.batal ? S.batal + ' batal / belum dibayar' : ''],
-    ['Porsi', t.porsi, Object.keys(S.day).length + ' hari'],
-    ['Penjualan (income)', rp(t.jual), 'dibayar staff'],
-    ['Ke merchant', rp(t.modal), 'HPP'],
-    ['Margin Last Mile', rp(t.jual - t.modal), t.porsi ? rp((t.jual - t.modal) / t.porsi) + ' / porsi' : '']
+    ['Pesanan dibayar', t.n, (t.porsi + ' porsi') + (S.batal ? ' · ' + S.batal + ' batal / belum dibayar' : '')],
+    ['Dibayar staff', rp(t.jual), 'titipan, bukan income'],
+    ['Income Last Mile (margin)', rp(t.jual - t.modal), t.porsi ? rp((t.jual - t.modal) / t.porsi) + ' / porsi' : ''],
+    ['Belum dibayar ke merchant', rp(owe.reduce((a, m) => a + m.nominal, 0)), owe.length ? owe.length + ' tagihan merchant' : 'semua sudah dibayar'],
+    ['Refund belum dikembalikan', rp(refOpen.reduce((a, r) => a + r.total, 0)), refOpen.length ? refOpen.length + ' pesanan' : 'tidak ada']
   ].map(x => `<div class="stat"><div class="l">${esc(x[0])}</div><div class="v">${typeof x[1] === 'number' ? x[1].toLocaleString('id-ID') : x[1]}</div><div class="muted">${esc(x[2])}</div></div>`).join('');
   const days = Object.keys(S.day).sort();
   $('ml-day').innerHTML = days.length ? days.map(d => { const x = S.day[d]; return `<tr><td class="nw">${esc(fmtTgl(d))}</td><td class="num">${x.n}</td><td class="num">${x.porsi}</td><td class="num">${rp(x.jual)}</td><td class="num">${rp(x.modal)}</td><td class="num"><b>${rp(x.jual - x.modal)}</b></td></tr>`; }).join('') +
@@ -8143,10 +8170,35 @@ function renderMeal() {
     : '<tr><td colspan="6" class="muted">Belum ada pesanan yang dibayar di bulan ini.</td></tr>';
   $('ml-menu').innerHTML = S.menu.length ? S.menu.map(m => `<tr><td>${esc(m.merchant)}</td><td>${esc(m.item)}</td><td class="num">${m.qty}</td><td class="num">${rp(m.jual)}</td><td class="num">${rp(m.modal)}</td><td class="num">${rp(m.jual - m.modal)}</td></tr>`).join('')
     : '<tr><td colspan="6" class="muted">Belum ada data menu.</td></tr>';
+  const ck = (g, k) => `<input type="checkbox" class="ml-ck-${g}" value="${esc(k)}">`;
+  $('ml-mer').innerHTML = mer.length ? mer.map(m => `<tr><td>${ck('mer', m.key)}</td><td class="nw">${esc(fmtTgl(m.tgl))}</td><td>${esc(m.merchant)}</td><td class="num">${m.porsi}</td><td class="num"><b>${rp(m.nominal)}</b></td>
+    <td>${m.paid ? `<span class="tag cleared">Dibayar</span><div class="al-sub">${esc(m.tglBayar ? fmtTgl(m.tglBayar) : '')}${m.oleh ? ' · ' + esc(m.oleh) : ''}</div>` : '<span class="tag st-off">Belum dibayar</span>'}</td></tr>`).join('')
+    : '<tr><td colspan="6" class="muted">Belum ada pesanan yang dibayar di bulan ini.</td></tr>';
+  $('ml-ref-card').classList.toggle('hidden', !ref.length);
+  $('ml-ref').innerHTML = ref.map(r => `<tr><td>${ck('ref', r.key)}</td><td class="nw">${esc(fmtTgl(r.tgl))}</td><td class="nw">${esc(r.id)}</td><td>${esc(r.nama)}</td><td class="num">${rp(r.total)}</td>
+    <td>${r.done ? `<span class="tag cleared">Sudah dikembalikan</span><div class="al-sub">${esc(r.tglBayar ? fmtTgl(r.tglBayar) : r.status)}${r.oleh ? ' · ' + esc(r.oleh) : ''}</div>` : `<span class="tag st-off">Perlu refund</span><div class="al-sub">${esc(r.status)}</div>`}</td></tr>`).join('');
+  if (!$('ml-tgl').value) $('ml-tgl').value = today();
   const all = MEAL.orders || [];
   $('ml-orders').innerHTML = all.length ? all.map(o => `<tr style="${o.ok ? '' : 'opacity:.5'}"><td class="nw">${esc(fmtTgl(o.tgl))}</td><td class="nw">${esc(o.id)}</td>
     <td>${esc(o.nama)}<div class="muted">${esc(o.lokasi)}</div></td><td>${esc(o.items)}</td><td class="num">${o.porsi}</td><td class="num">${rp(o.total)}</td>
     <td>${esc(o.status)}${o.ok ? '' : '<div class="muted">tidak dihitung</div>'}</td></tr>`).join('') : '<tr><td colspan="7" class="muted">Belum ada pesanan di bulan ini.</td></tr>';
+}
+function mealAll(g, on) { document.querySelectorAll('.ml-ck-' + g).forEach(c => c.checked = on); }
+async function mealPay(g, on) {
+  const keys = [...document.querySelectorAll('.ml-ck-' + g + ':checked')].map(c => c.value);
+  if (!keys.length) return toast('Centang dulu baris yang mau diubah');
+  const list = g === 'mer' ? MEAL.merchants : MEAL.refunds;
+  const items = keys.map(k => { const x = list.find(y => y.key === k) || {}; return { key: k, tgl: x.tgl, pihak: x.merchant || x.nama || '', n: x.nominal || x.total || 0 }; });
+  const tot = items.reduce((a, x) => a + x.n, 0);
+  const msg = g === 'mer' ? (on ? `Tandai ${items.length} tagihan merchant (${rp(tot)}) sudah dibayar tanggal ${fmtTgl($('ml-tgl').value || today())}?` : `Batalkan status dibayar untuk ${items.length} tagihan merchant?`)
+    : (on ? `Tandai ${items.length} refund (${rp(tot)}) sudah dikembalikan ke staff?` : `Batalkan status refund untuk ${items.length} pesanan?`);
+  if (!confirm(msg)) return;
+  toast('Menyimpan...');
+  try {
+    MEAL = MEAL_CACHE[MEAL.periode] = await apiPost('setMealPay', { periode: MEAL.periode, items, on, tgl: $('ml-tgl').value || today() });
+    renderMeal();
+    toast('Tersimpan');
+  } catch (e) { toast('Gagal: ' + e.message); }
 }
 async function printMeal() {
   if (!MEAL) return toast('Data belum termuat');
@@ -8160,19 +8212,23 @@ async function printMeal() {
       <table class="inv-meta"><tr><td>Period</td><td><b>${esc(per)}</b></td></tr><tr><td>Date</td><td>${esc(fmtTgl(today()))}</td></tr></table></div>
     <h3>Summary</h3>
     <table class="inv-table">
-      <tr><th>Paid orders</th><th>Portions</th><th>Sales (income)</th><th>Paid to merchants</th><th>Last Mile margin</th></tr>
+      <tr><th>Paid orders</th><th>Portions</th><th>Paid by staff</th><th>Due to merchants</th><th>Last Mile income (margin)</th></tr>
       <tr><td class="num">${t.n}</td><td class="num">${t.porsi}</td><td class="num">${rp(t.jual)}</td><td class="num">${rp(t.modal)}</td><td class="num"><b>${rp(t.jual - t.modal)}</b></td></tr>
     </table>
-    ${Object.keys(byMer).length ? `<h3>By merchant</h3><table class="inv-table"><tr><th>Merchant</th><th>Portions</th><th>Sales</th><th>Paid to merchant</th><th>Margin</th></tr>
+    ${Object.keys(byMer).length ? `<h3>By merchant</h3><table class="inv-table"><tr><th>Merchant</th><th>Portions</th><th>Paid by staff</th><th>Due to merchant</th><th>Margin</th></tr>
       ${Object.keys(byMer).sort().map(k => { const x = byMer[k]; return `<tr><td>${esc(k)}</td><td class="num">${x.qty}</td><td class="num">${rp(x.jual)}</td><td class="num">${rp(x.modal)}</td><td class="num">${rp(x.jual - x.modal)}</td></tr>`; }).join('')}</table>` : ''}
     <h3>By day</h3>
-    <table class="inv-table"><tr><th>Date</th><th>Orders</th><th>Portions</th><th>Sales</th><th>Paid to merchants</th><th>Margin</th></tr>
+    <table class="inv-table"><tr><th>Date</th><th>Orders</th><th>Portions</th><th>Paid by staff</th><th>Due to merchants</th><th>Margin</th></tr>
       ${days.map(d => { const x = S.day[d]; return `<tr><td class="nw">${esc(fmtTgl(d))}</td><td class="num">${x.n}</td><td class="num">${x.porsi}</td><td class="num">${rp(x.jual)}</td><td class="num">${rp(x.modal)}</td><td class="num">${rp(x.jual - x.modal)}</td></tr>`; }).join('')}
       <tr class="inv-total"><td>Total</td><td class="num">${t.n}</td><td class="num">${t.porsi}</td><td class="num">${rp(t.jual)}</td><td class="num">${rp(t.modal)}</td><td class="num">${rp(t.jual - t.modal)}</td></tr></table>
+    ${(MEAL.merchants || []).length ? `<h3>Payments to merchants</h3><table class="inv-table"><tr><th>Date</th><th>Merchant</th><th>Portions</th><th>Amount</th><th>Status</th></tr>
+      ${MEAL.merchants.map(m => `<tr><td class="nw">${esc(fmtTgl(m.tgl))}</td><td>${esc(m.merchant)}</td><td class="num">${m.porsi}</td><td class="num">${rp(m.nominal)}</td><td>${m.paid ? 'Paid' + (m.tglBayar ? ' ' + esc(fmtTgl(m.tglBayar)) : '') : '<b>Unpaid</b>'}</td></tr>`).join('')}</table>` : ''}
+    ${(MEAL.refunds || []).length ? `<h3>Refunds to staff</h3><table class="inv-table"><tr><th>Date</th><th>Order</th><th>Staff</th><th>Amount</th><th>Status</th></tr>
+      ${MEAL.refunds.map(r => `<tr><td class="nw">${esc(fmtTgl(r.tgl))}</td><td>${esc(r.id)}</td><td>${esc(r.nama)}</td><td class="num">${rp(r.total)}</td><td>${r.done ? 'Refunded' + (r.tglBayar ? ' ' + esc(fmtTgl(r.tglBayar)) : '') : '<b>Pending</b>'}</td></tr>`).join('')}</table>` : ''}
     <h3>Orders</h3>
     <table class="inv-table"><tr><th>No</th><th>Date</th><th>Order</th><th>Staff / location</th><th>Menu</th><th>Portions</th><th>Total</th></tr>
       ${S.ok.map((o, i) => `<tr><td>${i + 1}</td><td class="nw">${esc(fmtTgl(o.tgl))}</td><td class="nw">${esc(o.id)}</td><td>${esc(o.nama)}${o.lokasi ? '<br><span class="muted-p">' + esc(o.lokasi) + '</span>' : ''}</td><td>${esc(o.items)}</td><td class="num">${o.porsi}</td><td class="num">${rp(o.total)}</td></tr>`).join('')}</table>
-    <div class="inv-end"><div class="inv-note">Sales = amount paid by staff (menu price + Rp ${Number(MEAL.markup || 0).toLocaleString('id-ID')} service fee per portion). Cancelled and unpaid orders are excluded.</div>
+    <div class="inv-end"><div class="inv-note">Staff pay the menu price plus a Rp ${Number(MEAL.markup || 0).toLocaleString('id-ID')} service fee per portion. The menu price is held for and paid to the merchants; only the service fee (margin) is recorded as Last Mile income. Cancelled and unpaid orders are excluded.</div>
       <div class="p-foot">Printed ${esc(printedAt())} &middot; Data source: Nuanu Last Mile Staff Meal Services</div></div>`;
   await waitImages();
   setPageSize('A4');
@@ -11963,7 +12019,7 @@ function reportSheets(d) {
   // ---- Expenses
   const E = [[{ v: 'Expenses - ' + per, s: 'title' }], [{ v: gen, s: 'sub' }], [],
     H(['Date', 'Division', 'Type', 'Category', 'Description', 'Unit', 'Reference', 'PIC / Vendor', '>Amount'])];
-  const jenisEn = { 'Pemakaian CA': 'Cash advance', 'CA (sheet lama)': 'Cash advance (old sheet)', 'WO Departemen': 'WO to department', 'HPP Air Mineral': 'Mineral water COGS', 'HPP Staff Meal': 'Staff meal (paid to merchants)' };
+  const jenisEn = { 'Pemakaian CA': 'Cash advance', 'CA (sheet lama)': 'Cash advance (old sheet)', 'WO Departemen': 'WO to department', 'HPP Air Mineral': 'Mineral water COGS' };
   d.expense.forEach(r => E.push([{ v: r.Tanggal, s: 'date' }, r.Divisi, jenisEn[r.Jenis] || r.Jenis, r.Kategori, r.Keterangan, r.Unit, r.Ref, r.Pihak, r.Nominal]));
   E.push([{ v: 'Total', s: 'b' }, ...Array(7).fill({ v: '', s: 'b' }), { v: te, s: 'moneyb' }]);
 
