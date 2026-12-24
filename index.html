@@ -3451,47 +3451,52 @@ async function divPanel(boxId, div, periode) {
 async function printDiv(boxId) {
   const D = DVD[boxId];
   if (!D) return toast('Data belum termuat');
+  if (!D.d.breakdown) return toast('Apps Script masih versi lama. Buka Deploy > Manage deployments > Edit > Version: New version > Deploy.');
   const b = $(boxId + '-pdf'); if (b) { b.disabled = true; b.textContent = 'Menyiapkan...'; }
   try {
     const { div, st, d } = D, per = dvLabelEn(st.mode, st.ref);
     const n = v => Math.round(v || 0).toLocaleString('en-US');
     const x = d.sum.divisi[div] || { income: 0, piutang: 0, expense: 0 }, net = x.income + x.piutang - x.expense;
-    const m = d.months || [];
-    const W = 640, H = 150, mx = Math.max(1, ...m.map(v => Math.max(v.income + v.piutang, v.expense))), bw = W / Math.max(1, m.length);
-    const bars = m.map((v, i) => {
-      const x0 = i * bw + bw * 0.18, w = bw * 0.3, hp = v.income / mx * (H - 24), hu = v.piutang / mx * (H - 24), he = v.expense / mx * (H - 24);
-      return `<rect x="${x0}" y="${H - 18 - hp}" width="${w}" height="${hp}" fill="#1e5246"/><rect x="${x0}" y="${H - 18 - hp - hu}" width="${w}" height="${hu}" fill="#9ccbb9"/>
-        <rect x="${x0 + w + 4}" y="${H - 18 - he}" width="${w}" height="${he}" fill="#e8643a"/><text x="${i * bw + bw / 2}" y="${H - 4}" font-size="10" text-anchor="middle" fill="#555">${esc(dvBucket(st.mode, v.ym, true))}</text>`;
-    }).join('');
-    const chart = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}"><line x1="0" y1="${H - 18}" x2="${W}" y2="${H - 18}" stroke="#ccc"/>${bars}</svg>
-      <div class="mr-leg"><span style="background:#1e5246"></span>Paid <span style="background:#9ccbb9"></span>Unpaid <span style="background:#e8643a"></span>Expenses</div>`;
     const tbl = (head, rows, foot) => `<table class="mr-t"><thead><tr>${head.map(h => `<th class="${/^(Paid|Unpaid|Cost|Net|Lines|Amount)$/.test(h) ? 'n' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.join('') || `<tr><td colspan="${head.length}" class="mu">No data</td></tr>`}</tbody>${foot || ''}</table>`;
-    const bl = v => st.mode === 'hari' ? tglEN(v.ym) : st.mode === 'quarter' ? dvLabelEn('quarter', v.ym) : fmtPeriodeEn(v.ym);
-    const trendRows = m.slice().reverse().map(v => `<tr><td>${esc(bl(v))}</td><td class="n">${n(v.income)}</td><td class="n">${n(v.piutang)}</td><td class="n">${n(v.expense)}</td><td class="n ${v.income + v.piutang - v.expense < 0 ? 'neg' : ''}">${n(v.income + v.piutang - v.expense)}</td></tr>`);
-    const tot = k => m.reduce((a, v) => a + v[k], 0);
+    // Rincian di dalam periode: bulanan per minggu, quarter / tahunan per bulan
+    const m = d.breakdown || [];
+    const bkLbl = v => /-W\d$/.test(v.k) ? 'Week ' + v.k.slice(-1) + ' (' + Number(v.d1.slice(8)) + '–' + Number(v.d2.slice(8)) + ' ' + BULAN_EN[Number(v.k.slice(5, 7)) - 1].slice(0, 3) + ')' : fmtPeriodeEn(v.k);
+    const bkShort = v => /-W\d$/.test(v.k) ? 'Wk ' + v.k.slice(-1) : BULAN_EN[Number(v.k.slice(5, 7)) - 1].slice(0, 3);
+    let bkHtml = '';
+    if (m.length > 1) {
+      const W = 640, H = 150, mx = Math.max(1, ...m.map(v => Math.max(v.income + v.piutang, v.expense))), bw = W / m.length;
+      const bars = m.map((v, i) => {
+        const x0 = i * bw + bw * 0.18, w = bw * 0.3, hp = v.income / mx * (H - 24), hu = v.piutang / mx * (H - 24), he = v.expense / mx * (H - 24);
+        return `<rect x="${x0}" y="${H - 18 - hp}" width="${w}" height="${hp}" fill="#1e5246"/><rect x="${x0}" y="${H - 18 - hp - hu}" width="${w}" height="${hu}" fill="#9ccbb9"/>
+          <rect x="${x0 + w + 4}" y="${H - 18 - he}" width="${w}" height="${he}" fill="#e8643a"/><text x="${i * bw + bw / 2}" y="${H - 4}" font-size="10" text-anchor="middle" fill="#555">${esc(bkShort(v))}</text>`;
+      }).join('');
+      const tot = k => m.reduce((a, v) => a + v[k], 0);
+      bkHtml = `<h3>${st.mode === 'bulan' ? 'Weekly' : 'Monthly'} breakdown, ${esc(per)}</h3>
+        <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}"><line x1="0" y1="${H - 18}" x2="${W}" y2="${H - 18}" stroke="#ccc"/>${bars}</svg>
+        <div class="mr-leg"><span style="background:#1e5246"></span>Paid <span style="background:#9ccbb9"></span>Unpaid <span style="background:#e8643a"></span>Cost</div>
+        ${tbl([st.mode === 'bulan' ? 'Week' : 'Month', 'Paid', 'Unpaid', 'Cost', 'Net'], m.map(v => `<tr><td>${esc(bkLbl(v))}</td><td class="n">${n(v.income)}</td><td class="n">${n(v.piutang)}</td><td class="n">${n(v.expense)}</td><td class="n ${v.income + v.piutang - v.expense < 0 ? 'neg' : ''}">${n(v.income + v.piutang - v.expense)}</td></tr>`),
+          `<tfoot><tr><td>Total</td><td class="n">${n(tot('income'))}</td><td class="n">${n(tot('piutang'))}</td><td class="n">${n(tot('expense'))}</td><td class="n">${n(tot('income') + tot('piutang') - tot('expense'))}</td></tr></tfoot>`)}`;
+    }
     const srcRows = Object.entries(d.sum.sumber).sort((a, c) => c[1].t - a[1].t).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${v.n}</td><td class="n">${n(v.t)}</td></tr>`);
     const katRows = Object.entries(d.sum.kategori).sort((a, c) => c[1].t - a[1].t).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${v.n}</td><td class="n">${n(v.t)}</td></tr>`);
-    const expRows = (d.expIn || []).map(r => `<tr><td class="nw">${esc(tglEN(r.tgl))}</td><td>${esc(r.ket || '-')}</td><td>${esc(r.jenis)}${r.kategori ? ' · ' + esc(r.kategori) : ''}</td><td class="n">${r.nominal ? n(r.nominal) : '-'}</td></tr>`);
-    const unRows = d.unpaid.slice(0, 15).map(r => `<tr><td>${esc(fmtPeriodeEn(r.tgl.slice(0, 7)))}</td><td>${esc(r.pelanggan)}</td><td class="n">${n(r.nominal)}</td></tr>`);
+    const ex = d.expAll || [];
+    const expRows = ex.map(r => `<tr><td class="nw">${esc(tglEN(r.tgl))}</td><td>${esc(r.ket || '-')}</td><td>${esc(r.kategori || r.jenis)}</td><td class="n">${n(r.nominal)}</td></tr>`);
+    const un = d.unpaidIn || [];
+    const unRows = un.map(r => `<tr><td class="nw">${esc(tglEN(r.tgl))}</td><td>${esc(r.pelanggan)}</td><td>${esc(r.sumber)}</td><td class="n">${n(r.nominal)}</td></tr>`);
     const kpi = (l, v) => `<td><div class="mr-l">${l}</div><div class="mr-v">IDR ${n(v)}</div></td>`;
     const title = st.mode === 'hari' ? 'DAILY' : st.mode === 'quarter' ? 'QUARTERLY' : st.mode === 'tahun' ? 'ANNUAL' : 'MONTHLY';
     $('print-area').innerHTML = `<div class="mr-doc">
       <div class="mr-top">${logoTag().replace('class="doc-logo"', 'class="doc-logo" style="height:26px;width:auto;margin:0"')}<div style="text-align:right"><div class="mr-h">${title} DIVISION REPORT</div><div class="mr-s">${esc(dvLbl(div))} · Transport Department · ${esc(per)}</div></div></div>
       <table class="mr-k"><tr>${kpi('Revenue received', x.income)}${kpi('Revenue unpaid', x.piutang)}${kpi('Cost', x.expense)}${kpi('Net (revenue − cost)', net)}</tr></table>
       ${x.income + x.piutang ? `<div class="mr-note" style="background:none;padding:0">Margin: ${Math.round(net / (x.income + x.piutang) * 100)}% of total revenue.</div>` : ''}
-      ${st.mode === 'hari' ? '<div class="mr-note">Daily figures: monthly bills (taxi, work orders, mechanic, etc.) are spread over their trip / job dates. Rentals and agreements are recorded on their bill date.</div>' : ''}
-      <h3>Revenue vs cost, ${esc(dvTrendTitle(st.mode, st.ref, true))}</h3>${chart}
-      ${tbl([st.mode === 'hari' ? 'Date' : st.mode === 'quarter' ? 'Quarter' : 'Month', 'Paid', 'Unpaid', 'Cost', 'Net'], trendRows, `<tfoot><tr><td>Total</td><td class="n">${n(tot('income'))}</td><td class="n">${n(tot('piutang'))}</td><td class="n">${n(tot('expense'))}</td><td class="n">${n(tot('income') + tot('piutang') - tot('expense'))}</td></tr></tfoot>`)}
-      <table class="mr-2"><tr><td><h3>Revenue by source, ${esc(per)}</h3>${tbl(['Source', 'Lines', 'Amount'], srcRows)}</td><td><h3>Cost by category, ${esc(per)}</h3>${tbl(['Category', 'Lines', 'Amount'], katRows)}</td></tr></table>
-      <h3>Cost details, ${esc(per)}${d.expInN > expRows.length ? ` (latest ${expRows.length} of ${d.expInN})` : ''}</h3>
-      ${tbl(['Date', 'Description', 'Type', 'Amount'], expRows)}
-      <h3>Outstanding receivables (all periods, as of ${esc(tglEN(today()))})</h3>
-      ${tbl(['Period', 'Customer', 'Amount'], unRows, `<tfoot><tr><td>Total</td><td>${d.unpaidN} bill(s)</td><td class="n">${n(d.unpaidTotal)}</td></tr></tfoot>`)}
-      <table class="iv2-sign" style="margin-top:22px"><tr>
-        <td>Prepared by,<div class="s">${TTD_ADMIN_SVG}</div><b>${INV_PREP_NAME}</b><br>${INV_PREP_TITLE}</td>
-        <td>Approved by,<div class="s">${TTD_HEAD_SVG}</div><b>${INV_HEAD_NAME}</b><br>${INV_HEAD_TITLE}</td>
-      </tr></table>
-      <div class="mr-foot">Generated from Transport Finance on ${esc(tglEN(today()))}. Amounts in IDR. Revenue is recorded before tax.</div>
+      ${st.mode === 'hari' || st.mode === 'bulan' ? '<div class="mr-note">Monthly bills (taxi, work orders, mechanic, etc.) are spread over their trip / job dates. Rentals and agreements are recorded on their bill date.</div>' : ''}
+      ${bkHtml}
+      <table class="mr-2"><tr><td><h3>Revenue by source, ${esc(per)}</h3>${tbl(['Source', 'Lines', 'Amount'], srcRows, `<tfoot><tr><td>Total</td><td></td><td class="n">${n(x.income + x.piutang)}</td></tr></tfoot>`)}</td>
+        <td><h3>Cost by category, ${esc(per)}</h3>${tbl(['Category', 'Lines', 'Amount'], katRows, `<tfoot><tr><td>Total</td><td></td><td class="n">${n(x.expense)}</td></tr></tfoot>`)}</td></tr></table>
+      <h3>Cost details, ${esc(per)}${d.expAllN > ex.length ? ` (first ${ex.length} of ${d.expAllN})` : ''}</h3>
+      ${tbl(['Date', 'Description', 'Category', 'Amount'], expRows, ex.length ? `<tfoot><tr><td>Total</td><td>${d.expAllN} line(s)</td><td></td><td class="n">${n(ex.reduce((a, r) => a + r.nominal, 0))}</td></tr></tfoot>` : '')}
+      ${st.mode !== 'hari' ? `<h3>Unpaid bills, ${esc(per)}</h3>
+      ${tbl(['Bill date', 'Customer', 'Source', 'Amount'], unRows, un.length ? `<tfoot><tr><td>Total</td><td>${d.unpaidInN} bill(s)</td><td></td><td class="n">${n(d.unpaidInTotal)}</td></tr></tfoot>` : '')}` : ''}
     </div>`;
     setPageSize('A4 portrait');
     printAs(dvLbl(div) + ' ' + title.charAt(0) + title.slice(1).toLowerCase() + ' Report ' + per);
@@ -7710,7 +7715,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '24 Des 2026 · filter periode divisi';
+const APP_VER = '24 Des 2026 · laporan divisi tanpa tanda tangan';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
