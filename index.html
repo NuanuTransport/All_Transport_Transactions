@@ -3451,9 +3451,12 @@ async function divPanel(boxId, div, periode) {
 async function printDiv(boxId) {
   const D = DVD[boxId];
   if (!D) return toast('Data belum termuat');
-  if (!D.d.breakdown) return toast('Apps Script masih versi lama. Buka Deploy > Manage deployments > Edit > Version: New version > Deploy.');
   const b = $(boxId + '-pdf'); if (b) { b.disabled = true; b.textContent = 'Menyiapkan...'; }
   try {
+    // Data di layar bisa berasal dari simpanan browser (versi lama): ambil ulang langsung dari server untuk laporan
+    const fresh = await apiGet({ action: 'divView', divisi: D.div, periode: D.st.ref, mode: D.st.mode, force: 1 });
+    if (!fresh || !fresh.breakdown) throw new Error('Apps Script masih versi lama. Buka Deploy > Manage deployments > Edit > Version: New version > Deploy.');
+    D.d = fresh;
     const { div, st, d } = D, per = dvLabelEn(st.mode, st.ref);
     const n = v => Math.round(v || 0).toLocaleString('en-US');
     const x = d.sum.divisi[div] || { income: 0, piutang: 0, expense: 0 }, net = x.income + x.piutang - x.expense;
@@ -7715,7 +7718,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '24 Des 2026 · laporan divisi tanpa tanda tangan';
+const APP_VER = '24 Des 2026 · laporan divisi data terbaru';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
