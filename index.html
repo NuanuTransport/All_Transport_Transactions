@@ -3448,6 +3448,106 @@ async function divPanel(boxId, div, periode) {
 }
 
 // Laporan PDF per divisi sesuai filter (bahasa Inggris)
+// Isi laporan quarter / tahunan: 1 ringkasan & perbandingan, 2 revenue, 3 cost, 4 operasional
+const QR_CAPEX = /\b(purchase|pembelian|beli)\b[^.]*\b(ev ?bikes?|bikes?|motor(bike|cycle)?s?|buggy|buggies|bus|vehicles?|kendaraan|units?|mobil|cars?)\b|\bnew (ev ?bike|bike|motorbike|motor|buggy|bus|vehicle|unit|car)s?\b/i;
+const qrIsCapex = r => r.nominal >= 5000000 && QR_CAPEX.test((r.ket || '') + ' ' + (r.kategori || ''));
+const QR_UNIT_EN = { booking: 'bookings', WO: 'work orders', trip: 'trips', botol: 'bottles', tagihan: 'monthly bills', transaksi: 'transactions' };
+function qrBody(o) {
+  const { div, st, d, x, net, per, n, tbl, bkHtml, ex, un, unRows, expRows } = o;
+  const P = d.prev, px = P.x, isQ = st.mode === 'quarter';
+  const prevLbl = isQ ? dvLabelEn('quarter', P.m2.slice(0, 4) + '-Q' + Math.ceil(Number(P.m2.slice(5, 7)) / 3)) : dvLabelEn('tahun', P.m2.slice(0, 4));
+  const vs = isQ ? 'QoQ' : 'YoY';
+  const M = v => { const a = Math.abs(v); return (v < 0 ? '-' : '') + (a >= 1e9 ? (a / 1e9).toFixed(2) + 'B' : a >= 1e6 ? (a / 1e6).toFixed(1) + 'M' : n(a)); };
+  const pct = (a, b) => b ? Math.round((a - b) / Math.abs(b) * 100) : null;
+  const chg = (a, b) => { const p = pct(a, b); return p === null ? '<span class="mu">new</span>' : `<span class="${p < 0 ? 'neg' : ''}">${p > 0 ? '+' : ''}${p}%</span>`; };
+  const share = (a, t) => t ? Math.round(a / t * 100) + '%' : '-';
+  const rev = x.income + x.piutang, prevRev = px.income + px.piutang, prevNet = prevRev - px.expense;
+  // cost: capex vs operating
+  const capexRows = ex.filter(qrIsCapex), capex = capexRows.reduce((a, r) => a + r.nominal, 0), opex = x.expense - capex;
+  const opNet = rev - opex;
+  // revenue mix & pelanggan
+  const inc = d.incAll || [];
+  const mix = {}; inc.forEach(r => { const k = r.cat === 'Rental' ? 'Recurring (rental / agreement)' : r.cat === 'Direct Sales' ? 'One-off: direct sales' : 'One-off: work orders & services'; mix[k] = (mix[k] || 0) + r.nominal; });
+  const cust = {}; inc.forEach(r => { const c = cust[r.pelanggan] = cust[r.pelanggan] || { n: 0, t: 0, u: 0 }; c.n++; c.t += r.nominal; if (r.status === 'Belum dibayar') c.u += r.nominal; });
+  const custTop = Object.entries(cust).sort((a, b) => b[1].t - a[1].t).slice(0, 10);
+  const collect = rev ? Math.round(x.income / rev * 100) : 0;
+  // aging tagihan belum dibayar di periode ini, umur dari tanggal tagihan sampai hari ini
+  const td = new Date(today() + 'T00:00:00');
+  const ageOf = t => Math.max(0, Math.round((td - new Date(String(t).slice(0, 10) + 'T00:00:00')) / 864e5));
+  const AG = [['0–30 days', 0, 30], ['31–60 days', 31, 60], ['61–90 days', 61, 90], ['Over 90 days', 91, 1e9]].map(([l, a, b]) => { const rs = un.filter(r => { const g = ageOf(r.tgl); return g >= a && g <= b; }); return { l, c: rs.length, t: rs.reduce((s, r) => s + r.nominal, 0) }; });
+  const old60 = AG[2].t + AG[3].t;
+  // sumber: share, perubahan, rata-rata per unit
+  const src = Object.entries(d.sum.sumber).sort((a, b) => b[1].t - a[1].t);
+  const kat = Object.entries(d.sum.kategori).sort((a, b) => b[1].t - a[1].t);
+  // poin utama otomatis
+  const pts = [];
+  pts.push(`Total revenue IDR ${M(rev)} (${chg(rev, prevRev)} ${vs} vs ${esc(prevLbl)}: IDR ${M(prevRev)}); cost IDR ${M(x.expense)} (${chg(x.expense, px.expense)}); net IDR ${M(net)} (${chg(net, prevNet)}).`);
+  if (src.length) {
+    const [k, v] = src[0];
+    pts.push(`Largest revenue source: ${esc(k)}, IDR ${M(v.t)} (${share(v.t, rev)} of revenue).`);
+    const mv = src.map(([k, v]) => [k, v.t - ((P.sumber[k] || {}).t || 0)]).concat(Object.keys(P.sumber).filter(k => !d.sum.sumber[k]).map(k => [k, -P.sumber[k].t])).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0];
+    if (mv && mv[1]) pts.push(`Biggest change by source: ${esc(mv[0])}, ${mv[1] > 0 ? 'up' : 'down'} IDR ${M(Math.abs(mv[1]))} vs ${esc(prevLbl)}.`);
+  }
+  if (capex) pts.push(`Asset purchases (capex) IDR ${M(capex)} in ${capexRows.length} item(s)${capexRows[0] ? ', largest: ' + esc(capexRows.slice().sort((a, b) => b.nominal - a.nominal)[0].ket.slice(0, 60)) : ''}. Excluding capex, operating net is IDR ${M(opNet)}.`);
+  if (rev) pts.push(`Collection rate ${collect}%: IDR ${M(x.piutang)} of this period's revenue is still unpaid${old60 ? `, IDR ${M(old60)} of it older than 60 days` : ''}.`);
+  const rec = mix['Recurring (rental / agreement)'] || 0;
+  if (rev) pts.push(`Recurring revenue (rental / agreement) is ${share(rec, rev)} of total revenue.`);
+  // tabel
+  const kpi2 = (l, v, p) => `<td><div class="mr-l">${l}</div><div class="mr-v">IDR ${n(v)}</div><div class="mr-l" style="text-transform:none;margin-top:3px">${p} ${vs}</div></td>`;
+  const row = (l, a, b, bold) => `<tr${bold ? ' style="font-weight:700"' : ''}><td>${l}</td><td class="n">${n(a)}</td><td class="n">${b === null ? '-' : n(b)}</td><td class="n">${b === null ? '-' : chg(a, b)}</td></tr>`;
+  const cmp = tbl(['Metric', 'Amount', 'Prev', 'Change'], [
+    row('Revenue received', x.income, px.income), row('Revenue unpaid', x.piutang, px.piutang), row('Total revenue', rev, prevRev, 1),
+    row('Cost', x.expense, px.expense, 1), row('of which asset purchases (capex)', capex, null), row('of which operating cost', opex, null),
+    row('Net (revenue − cost)', net, prevNet, 1), row('Operating net (excl. capex)', opNet, null),
+    `<tr><td>Margin</td><td class="n">${rev ? Math.round(net / rev * 100) + '%' : '-'}</td><td class="n">${prevRev ? Math.round(prevNet / prevRev * 100) + '%' : '-'}</td><td></td></tr>`
+  ]).replace('<th class="n">Amount</th>', `<th class="n">${esc(per)}</th>`).replace('<th class="">Prev</th>', `<th class="n">${esc(prevLbl)}</th>`);
+  const srcRows = src.map(([k, v]) => { const pv = (P.sumber[k] || {}).t || 0; return `<tr><td>${esc(k)}</td><td class="n">${n(v.t)}</td><td class="n">${share(v.t, rev)}</td><td class="n">${n(pv)}</td><td class="n">${chg(v.t, pv)}</td></tr>`; });
+  const mixRows = Object.entries(mix).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${n(v)}</td><td class="n">${share(v, rev)}</td></tr>`);
+  const custRows = custTop.map(([k, v], i) => `<tr><td>${i + 1}. ${esc(k)}</td><td class="n">${v.n}</td><td class="n">${n(v.t)}</td><td class="n">${share(v.t, rev)}</td><td class="n">${v.u ? n(v.u) : '-'}</td></tr>`);
+  const agRows = AG.map(g => `<tr><td>${g.l}</td><td class="n">${g.c}</td><td class="n">${n(g.t)}</td><td class="n">${share(g.t, x.piutang || un.reduce((a, r) => a + r.nominal, 0))}</td></tr>`);
+  const katRows = kat.map(([k, v]) => { const pv = (P.kategori[k] || {}).t || 0; return `<tr><td>${esc(k)}</td><td class="n">${n(v.t)}</td><td class="n">${share(v.t, x.expense)}</td><td class="n">${n(pv)}</td><td class="n">${chg(v.t, pv)}</td></tr>`; });
+  const top10 = ex.slice().sort((a, b) => b.nominal - a.nominal).slice(0, 10).map((r, i) => `<tr><td>${i + 1}. ${esc(r.ket || '-')}</td><td class="nw">${esc(tglEN(r.tgl))}</td><td>${qrIsCapex(r) ? 'Capex' : 'Operating'}</td><td class="n">${n(r.nominal)}</td></tr>`);
+  const caRows = ex.filter(r => /CA/.test(r.jenis)), caT = caRows.reduce((a, r) => a + r.nominal, 0);
+  const capT = tbl(['Type', 'Lines', 'Amount', 'Share'], [
+    `<tr><td>Asset purchases (capex)</td><td class="n">${capexRows.length}</td><td class="n">${n(capex)}</td><td class="n">${share(capex, x.expense)}</td></tr>`,
+    `<tr><td>Operating cost</td><td class="n">${ex.length - capexRows.length}</td><td class="n">${n(opex)}</td><td class="n">${share(opex, x.expense)}</td></tr>`,
+    `<tr><td style="padding-left:16px" class="mu">of which Cash Advance usage</td><td class="n mu">${caRows.length}</td><td class="n mu">${n(caT)}</td><td class="n mu">${share(caT, x.expense)}</td></tr>`]).replace('<th class="">Share</th>', '<th class="n">Share</th>');
+  const months = isQ ? 3 : 12;
+  const opsRows = src.map(([k, v]) => {
+    const pv = P.sumber[k] || { n: 0, t: 0 }, u = DV_SRC_UNIT(k), ue = QR_UNIT_EN[u] || 'transactions';
+    const note = u === 'tagihan' ? ` (avg ${Math.round(v.n / months)} units / month)` : '';
+    return `<tr><td>${esc(k)}</td><td>${ue}${note}</td><td class="n">${n(v.n)}</td><td class="n">${n(pv.n)}</td><td class="n">${chg(v.n, pv.n)}</td><td class="n">${v.n ? n(v.t / v.n) : '-'}</td><td class="n">${pv.n ? n(pv.t / pv.n) : '-'}</td></tr>`;
+  });
+  const fix = h => h.replace(/<th class="">(Share|Prev|Change|Bills|Lines|Volume|Avg \/ unit|Prev avg)<\/th>/g, '<th class="n">$1</th>');
+  return `
+    <table class="mr-k"><tr>${kpi2('Total revenue', rev, chg(rev, prevRev))}${kpi2('Cost', x.expense, chg(x.expense, px.expense))}${kpi2('Net (revenue − cost)', net, chg(net, prevNet))}<td><div class="mr-l">Margin · Collection</div><div class="mr-v">${rev ? Math.round(net / rev * 100) : 0}% · ${collect}%</div><div class="mr-l" style="text-transform:none;margin-top:3px">prev margin ${prevRev ? Math.round(prevNet / prevRev * 100) + '%' : '-'}</div></td></tr></table>
+    <h3>1. Executive summary</h3>
+    <ul style="margin:0 0 8px 16px;padding:0;font-size:10.5px;line-height:1.55">${pts.map(t => `<li>${t}</li>`).join('')}</ul>
+    <h3>Comparison with ${esc(prevLbl)}</h3>${fix(cmp)}
+    ${bkHtml}
+    <h3>2. Revenue</h3>
+    <h3 style="font-size:11px;margin-top:6px">Revenue by source</h3>
+    ${fix(tbl(['Source', 'Amount', 'Share', 'Prev', 'Change'], srcRows, `<tfoot><tr><td>Total</td><td class="n">${n(rev)}</td><td class="n">100%</td><td class="n">${n(prevRev)}</td><td class="n">${chg(rev, prevRev)}</td></tr></tfoot>`))}
+    <table class="mr-2"><tr><td><h3 style="font-size:11px">Recurring vs one-off</h3>${fix(tbl(['Type', 'Amount', 'Share'], mixRows))}</td>
+      <td><h3 style="font-size:11px">Collection & aging of unpaid bills</h3>
+        <div style="font-size:10.5px;margin:0 0 4px">Collected IDR ${n(x.income)} of IDR ${n(rev)} = <b>${collect}%</b>. Age counted from bill date to ${esc(tglEN(today()))}.</div>
+        ${fix(tbl(['Age', 'Bills', 'Amount', 'Share'], agRows))}</td></tr></table>
+    <h3 style="font-size:11px">Top 10 customers</h3>
+    ${fix(tbl(['Customer', 'Bills', 'Amount', 'Share', 'Unpaid'], custRows))}
+    <h3>3. Cost</h3>
+    <table class="mr-2"><tr><td><h3 style="font-size:11px">Capex vs operating cost</h3>${capT}</td>
+      <td><h3 style="font-size:11px">Cost by category</h3>${fix(tbl(['Category', 'Amount', 'Share', 'Prev', 'Change'], katRows, `<tfoot><tr><td>Total</td><td class="n">${n(x.expense)}</td><td></td><td class="n">${n(px.expense)}</td><td class="n">${chg(x.expense, px.expense)}</td></tr></tfoot>`))}</td></tr></table>
+    <div class="mr-note">Capex = purchases of vehicles / units (description mentions a purchase of a bike, motorbike, buggy, bus, vehicle or unit, IDR 5M and above). Everything else is operating cost.</div>
+    <h3 style="font-size:11px">Top 10 expenses</h3>
+    ${tbl(['Description', 'Date', 'Type', 'Amount'], top10)}
+    <h3>4. Operations</h3>
+    ${fix(tbl(['Source', 'Unit', 'Volume', 'Prev', 'Change', 'Avg / unit', 'Prev avg'], opsRows))}
+    <div class="mr-note">Volume = number of bookings, trips, work orders or bills recorded as revenue. Avg / unit = revenue ÷ volume (IDR).</div>
+    <h3>Appendix A. Cost details, ${esc(per)}${d.expAllN > ex.length ? ` (first ${ex.length} of ${d.expAllN})` : ''}</h3>
+    ${tbl(['Date', 'Description', 'Category', 'Amount'], expRows, ex.length ? `<tfoot><tr><td>Total</td><td>${d.expAllN} line(s)</td><td></td><td class="n">${n(ex.reduce((a, r) => a + r.nominal, 0))}</td></tr></tfoot>` : '')}
+    <h3>Appendix B. Unpaid bills, ${esc(per)}</h3>
+    ${tbl(['Bill date', 'Customer', 'Source', 'Amount'], unRows, un.length ? `<tfoot><tr><td>Total</td><td>${d.unpaidInN} bill(s)</td><td></td><td class="n">${n(d.unpaidInTotal)}</td></tr></tfoot>` : '')}`;
+}
 async function printDiv(boxId) {
   const D = DVD[boxId];
   if (!D) return toast('Data belum termuat');
@@ -3488,9 +3588,7 @@ async function printDiv(boxId) {
     const unRows = un.map(r => `<tr><td class="nw">${esc(tglEN(r.tgl))}</td><td>${esc(r.pelanggan)}</td><td>${esc(r.sumber)}</td><td class="n">${n(r.nominal)}</td></tr>`);
     const kpi = (l, v) => `<td><div class="mr-l">${l}</div><div class="mr-v">IDR ${n(v)}</div></td>`;
     const title = st.mode === 'hari' ? 'DAILY' : st.mode === 'quarter' ? 'QUARTERLY' : st.mode === 'tahun' ? 'ANNUAL' : 'MONTHLY';
-    $('print-area').innerHTML = `<div class="mr-doc">
-      <div class="mr-top">${logoTag().replace('class="doc-logo"', 'class="doc-logo" style="height:26px;width:auto;margin:0"')}<div style="text-align:right"><div class="mr-h">${title} DIVISION REPORT</div><div class="mr-s">${esc(dvLbl(div))} · Transport Department · ${esc(per)}</div></div></div>
-      <table class="mr-k"><tr>${kpi('Revenue received', x.income)}${kpi('Revenue unpaid', x.piutang)}${kpi('Cost', x.expense)}${kpi('Net (revenue − cost)', net)}</tr></table>
+    const OLD = `      <table class="mr-k"><tr>${kpi('Revenue received', x.income)}${kpi('Revenue unpaid', x.piutang)}${kpi('Cost', x.expense)}${kpi('Net (revenue − cost)', net)}</tr></table>
       ${x.income + x.piutang ? `<div class="mr-note" style="background:none;padding:0">Margin: ${Math.round(net / (x.income + x.piutang) * 100)}% of total revenue.</div>` : ''}
       ${st.mode === 'hari' || st.mode === 'bulan' ? '<div class="mr-note">Monthly bills (taxi, work orders, mechanic, etc.) are spread over their trip / job dates. Rentals and agreements are recorded on their bill date.</div>' : ''}
       ${bkHtml}
@@ -3500,6 +3598,11 @@ async function printDiv(boxId) {
       ${tbl(['Date', 'Description', 'Category', 'Amount'], expRows, ex.length ? `<tfoot><tr><td>Total</td><td>${d.expAllN} line(s)</td><td></td><td class="n">${n(ex.reduce((a, r) => a + r.nominal, 0))}</td></tr></tfoot>` : '')}
       ${st.mode !== 'hari' ? `<h3>Unpaid bills, ${esc(per)}</h3>
       ${tbl(['Bill date', 'Customer', 'Source', 'Amount'], unRows, un.length ? `<tfoot><tr><td>Total</td><td>${d.unpaidInN} bill(s)</td><td></td><td class="n">${n(d.unpaidInTotal)}</td></tr></tfoot>` : '')}` : ''}
+`;
+    const QR = (st.mode === 'quarter' || st.mode === 'tahun') && d.prev && d.incAll ? qrBody({ div, st, d, x, net, per, n, tbl, bkHtml, ex, un, unRows, expRows }) : '';
+    $('print-area').innerHTML = `<div class="mr-doc">
+      <div class="mr-top">${logoTag().replace('class="doc-logo"', 'class="doc-logo" style="height:26px;width:auto;margin:0"')}<div style="text-align:right"><div class="mr-h">${title} DIVISION REPORT</div><div class="mr-s">${esc(dvLbl(div))} · Transport Department · ${esc(per)}</div></div></div>
+      ${QR || OLD}
     </div>`;
     setPageSize('A4 portrait');
     printAs(dvLbl(div) + ' ' + title.charAt(0) + title.slice(1).toLowerCase() + ' Report ' + per);
@@ -7718,7 +7821,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '24 Des 2026 · laporan divisi data terbaru';
+const APP_VER = '25 Des 2026 · laporan quarter lengkap';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
