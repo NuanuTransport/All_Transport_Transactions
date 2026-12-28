@@ -7328,7 +7328,7 @@ function invTodo() {
 }
 async function showInvTab() {
   $('inv-body').innerHTML = '<tr><td colspan="7" class="muted">Memuat...</td></tr>';
-  await Promise.all([ensureAgr(), loadInv(), INCOME_LOADED ? null : loadIncome()]);
+  await Promise.all([ensureAgr(), loadInv(), INCOME_LOADED ? null : loadIncome(), loadAgrBillTodo()]);
   renderInv();
 }
 function renderInv() {
@@ -7356,11 +7356,41 @@ function renderInv() {
         ${v.st.k !== 'lunas' && v.st.inc && v.st.inc.Status !== 'Lunas' ? `<button class="btn ok sm" data-edit onclick="payIncome('${esc(v.Income_ID)}')">Bayar</button><button class="btn sec sm" data-edit onclick="openInv('${esc(v.Inv_ID)}')">Edit</button>` : ''}
         ${v.st.sisa && v.st.sisa.length ? `<button class="btn ok sm" data-edit onclick="payIncome('${esc(v.st.sisa[0].Income_ID)}')">Bayar sisa</button>` : ''}
       </div></td></tr>`).join('') || '<tr><td colspan="7" class="muted">Belum ada permintaan invoice</td></tr>';
-  const todo = invTodo();
-  $('inv-todo').innerHTML = todo.length ? `<div class="warn-text" style="margin-bottom:6px"><b>Belum dibuatkan permintaan invoice ${esc(fmtPeriode(ym))}:</b></div>` +
-    todo.map(a => `<div class="rm-line" style="cursor:default"><span class="rm-dot" style="background:#c2410c"></span><div class="rm-t"><b>${esc(a.Pihak)}</b><div class="muted">${esc(a.No || '')} · ${rp(a.Nilai_Bulan)}/bulan</div></div><button class="btn sm" data-edit onclick="openInv(null,'${esc(a.Agr_ID)}')">Buat permintaan</button></div>`).join('') : '';
+  const todo = invTodo().filter(a => curYm() < AGR_AUTO_FROM);
+  const miss = AGR_BILL_TODO || [];
+  const auto = `<div class="muted" style="margin-bottom:10px;padding:10px 12px;border-radius:10px;background:#f0f7f4">
+      <b>Tagihan otomatis.</b> Mulai ${esc(fmtPeriode(AGR_AUTO_FROM))}, setiap agreement aktif dibuatkan permintaan invoice dan tagihan di Income secara otomatis di akhir bulan (saat Tarik Data), dengan nilai sesuai rincian agreement.
+      Agreement yang mulai bukan tanggal 1 ditagih per siklus (mis. 18 Nov – 17 Des). Sewa unit departemen tetap otomatis dari Alokasi EV dengan Rental price. Tagihan otomatis masih bisa diedit sebelum dikirim ke Finance.</div>`;
+  const missHtml = miss.length ? `<div class="warn-text" style="margin:6px 0"><b>Tagihan agreement yang terlewat (${miss.length}), sebelum ${esc(fmtPeriode(AGR_AUTO_FROM))}:</b> bulan ini belum ada permintaan invoice maupun income untuk pihak tersebut.</div>
+      <div class="tablewrap"><table><thead><tr><th style="width:28px"><input type="checkbox" onchange="document.querySelectorAll('.agm-ck').forEach(c => c.checked = this.checked)"></th><th>Pihak</th><th>Periode tagihan</th><th class="num">Nilai sewa</th></tr></thead><tbody>
+      ${miss.map((t, i) => `<tr><td><input type="checkbox" class="agm-ck" value="${i}"></td><td><b>${esc(t.Pihak)}</b><div class="al-sub">${esc(t.No || '')}</div></td><td>${esc(fmtPeriode(t.Periode))}<div class="al-sub">${esc(fmtTgl(t.mulai))} – ${esc(fmtTgl(t.selesai))}</div></td><td class="num">${rp(t.nominal)}</td></tr>`).join('')}
+      </tbody></table></div>
+      <div class="btns" style="margin-top:8px"><button class="btn sm" style="margin:0" data-edit id="btn-agm" onclick="agrBillMissing()">Buat tagihan terpilih</button>
+      <span class="muted">Centang hanya bulan yang memang belum ditagih. Bulan yang sudah ditagih manual dengan nama lain bisa dilewati.</span></div>` : '';
+  $('inv-todo').innerHTML = auto + missHtml + (todo.length ? `<div class="warn-text" style="margin:10px 0 6px"><b>Belum dibuatkan permintaan invoice ${esc(fmtPeriode(ym))}:</b></div>` +
+    todo.map(a => `<div class="rm-line" style="cursor:default"><span class="rm-dot" style="background:#c2410c"></span><div class="rm-t"><b>${esc(a.Pihak)}</b><div class="muted">${esc(a.No || '')} · ${rp(a.Nilai_Bulan)}/bulan</div></div><button class="btn sm" data-edit onclick="openInv(null,'${esc(a.Agr_ID)}')">Buat permintaan</button></div>`).join('') : '');
   const b = $('inv-badge');
-  b.textContent = todo.length + late.length + wait.length; b.classList.toggle('hidden', !(todo.length + late.length + wait.length));
+  const nb = todo.length + late.length + wait.length + miss.length;
+  b.textContent = nb; b.classList.toggle('hidden', !nb);
+}
+let AGR_BILL_TODO = null;
+const AGR_AUTO_FROM = '2026-12';
+async function loadAgrBillTodo() {
+  try { const d = await apiGet({ action: 'agrBillTodo', force: 1 }); AGR_BILL_TODO = d.todo || []; } catch (e) { AGR_BILL_TODO = []; }
+}
+async function agrBillMissing() {
+  const pick = [...document.querySelectorAll('.agm-ck:checked')].map(c => AGR_BILL_TODO[Number(c.value)]).filter(Boolean);
+  if (!pick.length) return toast('Centang dulu tagihan yang mau dibuat');
+  const tot = pick.reduce((a, t) => a + t.nominal, 0);
+  if (!confirm(`Buat ${pick.length} permintaan invoice (total ${rp(tot)}) dan catat di Income sebagai Belum dibayar?`)) return;
+  const b = $('btn-agm'); if (b) { b.disabled = true; b.textContent = 'Membuat...'; }
+  try {
+    const r = await apiPost('agrBillMissing', { items: pick.map(t => ({ Agr_ID: t.Agr_ID, Periode: t.Periode })) });
+    INV = r.rows || INV; if (r.income) setIncome(r.income);
+    AGR_BILL_TODO = r.todo || [];
+    renderInv();
+    toast(r.dibuat + ' tagihan dibuat');
+  } catch (e) { toast('Gagal: ' + e.message); if (b) { b.disabled = false; b.textContent = 'Buat tagihan terpilih'; } }
 }
 function openInvFin(id) {
   const v = INV.find(x => x.Inv_ID === id);
@@ -7821,7 +7851,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '25 Des 2026 · laporan quarter lengkap';
+const APP_VER = '28 Des 2026 · tagihan agreement otomatis';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
