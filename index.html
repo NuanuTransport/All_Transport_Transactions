@@ -713,7 +713,9 @@ body.viewer [data-edit]{display:none!important}
 .al-typebox label{display:flex;gap:8px;align-items:center;font-weight:400;margin:0;padding:4px 0;font-size:13px;cursor:pointer}.al-typebox label input{width:auto;margin:0}.al-typebox label .n{margin-left:auto;color:#6b7280;font-size:12px}
 .al-typeact{font-size:12px;margin-bottom:4px;padding-bottom:6px;border-bottom:1px solid var(--line,#e5e7eb)}
 
-.dv-tabs{margin-bottom:12px}.dvf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.dvf .seg{display:inline-flex;border:1px solid var(--line,#e5e7eb);border-radius:10px;overflow:hidden;background:#fff}.dvf .seg button{border:0;background:none;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer;color:#374151;margin:0}.dvf .seg button+button{border-left:1px solid var(--line,#e5e7eb)}.dvf .seg button.active{background:#1e5246;color:#fff;font-weight:600}#view-summary.dv-on>*:not(.page-head):not(#dash-dvtabs):not(#dash-dv){display:none!important}
+.dv-tabs{margin-bottom:12px}#print-area .kw-doc{font-size:11.5px;color:#111;border:1.5px solid #1e5246;border-radius:8px;padding:14px 18px;position:relative}#print-area .kw-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1.5px solid #1e5246;padding-bottom:8px}#print-area .kw-co{text-align:right;font-size:9.5px;color:#444;line-height:1.4}#print-area .kw-h{display:flex;align-items:baseline;gap:10px;margin:10px 0 6px}#print-area .kw-t{font-size:20px;font-weight:800;letter-spacing:2px;color:#1e5246}#print-area .kw-te{font-size:10px;letter-spacing:2px;color:#666}#print-area .kw-no{margin-left:auto;font-weight:700}#print-area .kw-t2{width:100%;border-collapse:collapse}#print-area .kw-t2 td{padding:5px 4px;vertical-align:top;border-bottom:1px dotted #bbb}#print-area .kw-l{width:150px;font-weight:600}#print-area .kw-l i{display:block;font-weight:400;font-size:9px;color:#777}#print-area .kw-c{width:10px}#print-area .kw-w{background:#f3f7f5}#print-area .kw-s{font-size:9.5px;color:#555;font-style:italic;margin-top:2px}#print-area .kw-bot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:12px}#print-area .kw-amt{border:2px solid #1e5246;border-radius:6px;padding:6px 14px;background:#f3f7f5}#print-area .kw-amt span{display:block;font-size:9px;color:#555}#print-area .kw-amt b{font-size:17px;color:#1e5246}#print-area .kw-signs{display:flex;gap:18px}#print-area .kw-sign{text-align:center;min-width:170px;font-size:10px}#print-area .kw-line{display:block;border-bottom:1px solid #333;width:160px;margin:0 auto 2px;height:14px}#print-area .kw-date{font-size:10.5px;margin-top:8px}#print-area .kw-det{width:100%;border-collapse:collapse;margin-top:8px;font-size:9.5px}#print-area .kw-det th{background:#1e5246;color:#fff;padding:3px 5px;text-align:left;font-weight:600}#print-area .kw-det td{padding:3px 5px;border-bottom:1px solid #ddd}#print-area .kw-det .num{text-align:right}#print-area .kw-dt td{font-weight:700;background:#f3f7f5}
+.kw-lt input{margin:0;padding:6px 7px;min-width:0}.kw-lt input[type=date]{width:138px}.kw-lt input[type=time]{width:108px}.kw-lt .kl-ket{width:150px}.kw-lt .kl-nom{width:105px!important}.kw-lt td{padding:4px 3px}#print-area .kw-se{color:#555;margin-top:2px}#print-area .kw-ttd{height:42px;display:flex;justify-content:center;margin:3px 0}#print-area .kw-ttd svg{height:42px;width:auto}#print-area .kw-foot{margin-top:10px;font-size:8.5px;color:#777;border-top:1px solid #ddd;padding-top:5px}
+.dvf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.dvf .seg{display:inline-flex;border:1px solid var(--line,#e5e7eb);border-radius:10px;overflow:hidden;background:#fff}.dvf .seg button{border:0;background:none;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer;color:#374151;margin:0}.dvf .seg button+button{border-left:1px solid var(--line,#e5e7eb)}.dvf .seg button.active{background:#1e5246;color:#fff;font-weight:600}#view-summary.dv-on>*:not(.page-head):not(#dash-dvtabs):not(#dash-dv){display:none!important}
 .dv-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:900px){.dv-grid{grid-template-columns:1fr}}
 .dv-ops{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.dv-ops div{background:#f3f4f6;border-radius:10px;padding:8px 12px;min-width:120px}.dv-ops b{display:block;font-size:18px}.dv-ops span{font-size:12px;color:#6b7280}
 
@@ -995,6 +997,7 @@ body.viewer [data-edit]{display:none!important}
       <button data-s="sync" onclick="setSub('income','sync')">Tarik Data &amp; Pelunasan<span class="badge hidden" id="sync-badge"></span></button>
       <button data-s="manual" onclick="setSub('income','manual')">Input Manual</button>
       <button data-s="fin" onclick="setSub('income','fin')">Cek Finance</button>
+      <button data-s="kw" onclick="setSub('income','kw')">Kwitansi</button>
       <button data-s="tdept" onclick="setSub('income','tdept')">Ketentuan Taxi<span class="badge hidden" id="td-badge"></span></button>
     </div>
 
@@ -1233,6 +1236,28 @@ body.viewer [data-edit]{display:none!important}
         <button data-f="po" onclick="finTab('po')">PR / PO</button>
       </div>
       <div id="fin-body"><div class="muted">Klik "Cek sekarang" untuk membaca laporan Finance.</div></div>
+    </div>
+    </div>
+
+    <div class="sub hidden" data-g="income" data-s="kw">
+    <div class="card">
+      <div class="card-head" style="flex-wrap:wrap;gap:8px">
+        <div><h2>Kwitansi Transport Department</h2><div class="muted">Kwitansi resmi dua bahasa, siap cetak / PDF: penerimaan uang (sewa, jasa, penjualan langsung) dan pembayaran lembur staff yang ditandatangani staff penerima. Nomor dibuat otomatis per tahun.</div></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn sec" style="margin:0" onclick="kwLoad(true)">Muat ulang</button>
+          <button class="btn sec" style="margin:0" data-edit onclick="kwOpen(null, 'Lembur')">+ Kwitansi lembur staff</button>
+          <button class="btn" style="margin:0" data-edit onclick="kwOpen()">+ Kwitansi penerimaan</button>
+        </div>
+      </div>
+      <div class="filters">
+        <input type="text" id="kw-cari" placeholder="Cari nomor / nama / keterangan" oninput="kwRender()">
+        <input type="month" id="kw-per" onchange="kwRender()" title="Bulan">
+        <select id="kw-jen" onchange="kwRender()"><option value="">Semua jenis</option><option value="Penerimaan">Penerimaan</option><option value="Lembur">Lembur staff</option></select>
+      </div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>No. kwitansi</th><th>Tanggal</th><th>Jenis</th><th>Dari / penerima</th><th>Untuk pembayaran</th><th class="num">Jumlah</th><th>Status</th><th></th></tr></thead>
+        <tbody id="kw-body"><tr><td colspan="8" class="muted">Belum dimuat</td></tr></tbody>
+      </table></div>
     </div>
     </div>
 
@@ -2270,6 +2295,50 @@ body.viewer [data-edit]{display:none!important}
     </div>
   </div>
 </div>
+<div class="modal hidden" id="kw-modal" onclick="if (event.target === this) this.classList.add('hidden')">
+  <div class="modal-box" style="max-width:760px">
+    <div class="modal-head"><b id="kw-title">Buat kwitansi</b><button class="btn sec sm" onclick="$('kw-modal').classList.add('hidden')">Tutup</button></div>
+    <label>Jenis kwitansi</label>
+    <select id="kw-jenis" onchange="kwJenisUI()"><option value="Penerimaan">Penerimaan pembayaran (uang masuk ke Transport)</option><option value="Lembur">Pembayaran lembur staff</option></select>
+    <div id="kw-p-box">
+      <label>Ambil dari tagihan Income (opsional)</label>
+      <select id="kw-inc" onchange="kwFromIncome(this.value)"></select>
+      <div class="muted" style="margin-top:4px">Pilih tagihan supaya nama, keterangan dan nominal terisi otomatis. Bisa juga diisi manual.</div>
+    </div>
+    <div class="row">
+      <div><label>Tanggal kwitansi</label><input type="date" id="kw-tgl"></div>
+      <div><label>Cara bayar</label><select id="kw-metode"><option>Transfer bank</option><option>Tunai</option><option>Cost transfer</option><option>QRIS / kartu</option></select></div>
+    </div>
+    <div id="kw-l-box" class="hidden">
+      <div class="row">
+        <div><label>Nama staff penerima</label><input type="text" id="kw-l-pen" list="kw-pen-list" placeholder="Nama lengkap staff" oninput="kwStaffFill()"></div>
+        <div><label>Jabatan / posisi</label><input type="text" id="kw-l-jab" list="kw-jab-list" placeholder="Mis. Shuttle Driver"></div>
+      </div>
+      <label>Tarif lembur per jam (Rp, opsional)</label><input type="number" id="kw-l-tarif" min="0" step="1" oninput="kwLinesCalc(true)" placeholder="Bila diisi, nominal tiap baris = jam × tarif">
+      <label>Rincian lembur</label>
+      <div class="tablewrap"><table class="kw-lt">
+        <thead><tr><th>Tanggal</th><th>Mulai</th><th>Selesai</th><th class="num">Jam</th><th>Keterangan</th><th class="num">Nominal (Rp)</th><th></th></tr></thead>
+        <tbody id="kw-l-rows"></tbody>
+      </table></div>
+      <button class="btn sec sm" style="margin-top:6px" onclick="kwLineAdd()">+ Tambah hari</button>
+      <div class="muted" style="margin-top:4px">Jam terhitung otomatis dari jam mulai dan selesai (lewat tengah malam juga). Pembayar: PT Wooden Fish Village - Transport Department. Staff penerima tanda tangan di kwitansi.</div>
+    </div>
+    <div id="kw-p-box2">
+      <label>Telah terima dari</label><input type="text" id="kw-dari" placeholder="Nama perusahaan / perorangan yang membayar">
+      <label>Alamat (opsional)</label><input type="text" id="kw-alamat" placeholder="Alamat pembayar">
+      <div class="row">
+        <div><label>Penerima (yang tanda tangan)</label><input type="text" id="kw-p-pen" list="kw-pen-list"></div>
+        <div><label>Jabatan penerima</label><input type="text" id="kw-p-jab" list="kw-jab-list"></div>
+      </div>
+    </div>
+    <label>Untuk pembayaran</label><textarea id="kw-untuk" rows="2" placeholder="Mis. Sewa 1 unit buggy 6 kursi periode Desember 2026" oninput="this.dataset.manual = '1'"></textarea>
+    <label>Jumlah (Rp)</label><input type="number" id="kw-nom" min="0" step="1" oninput="kwTerb()">
+    <div class="muted" id="kw-terb" style="margin-top:4px;font-style:italic"></div>
+    <label>Catatan internal (opsional, tidak dicetak)</label><input type="text" id="kw-cat">
+    <div class="btns" style="margin-top:14px"><button class="btn" style="margin:0" id="btn-kw" onclick="kwSave(false)">Simpan</button><button class="btn sec" style="margin:0" onclick="kwSave(true)">Simpan &amp; cetak</button></div>
+  </div>
+</div>
+<datalist id="kw-pen-list"></datalist><datalist id="kw-jab-list"></datalist>
 <div class="modal hidden" id="invfin-modal" onclick="if (event.target === this) this.classList.add('hidden')">
   <div class="modal-box" style="max-width:480px">
     <div class="modal-head"><b>Invoice dari Finance</b><button class="btn sec sm" onclick="$('invfin-modal').classList.add('hidden')">Tutup</button></div>
@@ -3981,6 +4050,210 @@ async function finApply() {
   } catch (e) { toast('Gagal: ' + e.message); }
 }
 let FIN_LM = null;
+// ---------- KWITANSI ----------
+// Penerimaan: uang masuk ke Transport Dept. Lembur: Transport Dept membayar lembur staff, staff penerima menandatangani.
+let KW = [], KW_LOADED = false, KW_EDIT = null;
+const KW_DEPT = 'PT Wooden Fish Village - Transport Department';
+const terbilangCap = n => { const t = terbilang(n); return t.charAt(0).toUpperCase() + t.slice(1); };
+const kwTerb = () => { const v = Number($('kw-nom').value); $('kw-terb').textContent = v > 0 ? terbilangCap(v) + ' rupiah' : ''; };
+const kwJenisLbl = j => j === 'Lembur' ? 'Lembur staff' : 'Penerimaan';
+const kwJam = j => String(Math.round(j * 100) / 100).replace('.', ',');
+async function kwLoad(force) {
+  if (KW_LOADED && !force) return kwRender();
+  $('kw-body').innerHTML = '<tr><td colspan="8" class="muted">Memuat...</td></tr>';
+  try { const d = await apiGet({ action: 'kwList' }); KW = d.rows || []; KW_LOADED = true; kwRender(); }
+  catch (e) { $('kw-body').innerHTML = `<tr><td colspan="8" class="muted">Gagal memuat: ${esc(e.message)}</td></tr>`; }
+}
+function kwRender() {
+  const q = ($('kw-cari').value || '').trim().toLowerCase(), per = $('kw-per').value, jen = $('kw-jen').value;
+  const list = KW.filter(k => (!per || k.Tanggal.slice(0, 7) === per) && (!jen || (k.Jenis || 'Penerimaan') === jen)
+    && (!q || (k.No + ' ' + k.Dari + ' ' + k.Penerima + ' ' + k.Untuk).toLowerCase().indexOf(q) >= 0));
+  $('kw-body').innerHTML = list.map(k => {
+    const lb = k.Jenis === 'Lembur';
+    const who = lb ? `<b>${esc(k.Penerima)}</b><div class="al-sub">${esc(k.Jabatan || '')}</div>` : `${esc(k.Dari)}${k.Penerima ? `<div class="al-sub">Diterima: ${esc(k.Penerima)}</div>` : ''}`;
+    return `<tr class="${k.Status === 'Batal' ? 'muted' : ''}"><td class="nw"><b>${esc(k.No)}</b></td><td class="nw">${esc(fmtTgl(k.Tanggal))}</td>
+      <td><span class="kd-st ${lb ? 's2' : 's3'}">${kwJenisLbl(k.Jenis)}</span></td><td>${who}</td>
+      <td class="al-sub" style="max-width:320px">${esc(k.Untuk)}</td><td class="num">${rp(k.Nominal)}</td><td>${k.Status === 'Batal' ? '<span class="kd-st s0">Batal</span>' : '<span class="kd-st s3">Terbit</span>'}<div class="al-sub">${esc(k.Metode)}</div></td>
+      <td class="nw">${k.Status === 'Batal' ? '' : `<button class="btn sm" onclick="kwPrint('${esc(k.Kw_ID)}')">Cetak</button><button class="btn sec sm" data-edit onclick="kwOpen('${esc(k.Kw_ID)}')">Edit</button><button class="btn sec sm" data-edit onclick="kwCancel('${esc(k.Kw_ID)}')">Batalkan</button>`}</td></tr>`;
+  }).join('') || '<tr><td colspan="8" class="muted">Belum ada kwitansi.</td></tr>';
+}
+function kwIncOptions(sel) {
+  const list = (INCOME || []).filter(r => Number(r.Nominal) > 0).slice().sort((a, b) => String(b.Tanggal).localeCompare(String(a.Tanggal))).slice(0, 300);
+  return '<option value="">- Isi manual -</option>' + list.map(r => `<option value="${esc(r.Income_ID)}" ${r.Income_ID === sel ? 'selected' : ''}>${esc(fmtPeriode(String(r.Tanggal).slice(0, 7)))} · ${esc(r.Pelanggan)} · ${rp(r.Nominal)}${r.Status === 'Lunas' ? '' : ' (belum lunas)'}</option>`).join('');
+}
+function kwJenisUI() {
+  const lb = $('kw-jenis').value === 'Lembur';
+  $('kw-l-box').classList.toggle('hidden', !lb);
+  $('kw-p-box').classList.toggle('hidden', lb);
+  $('kw-p-box2').classList.toggle('hidden', lb);
+  $('kw-nom').readOnly = lb;
+  $('kw-untuk').placeholder = lb ? 'Terisi otomatis dari rincian lembur' : 'Mis. Sewa 1 unit buggy 6 kursi periode Desember 2026';
+  if (lb && !$('kw-l-rows').children.length) kwLineAdd();
+  if (lb) kwLinesCalc();
+}
+// nama staff yang pernah menerima lembur: jabatan & tarif terisi otomatis
+function kwStaffFill() {
+  const n = $('kw-l-pen').value.trim().toLowerCase();
+  const k = KW.find(x => x.Jenis === 'Lembur' && x.Penerima.toLowerCase() === n);
+  if (!k) return;
+  if (!$('kw-l-jab').value && k.Jabatan) $('kw-l-jab').value = k.Jabatan;
+  if (!$('kw-l-tarif').value && k.Detail && k.Detail.tarif) { $('kw-l-tarif').value = k.Detail.tarif; kwLinesCalc(true); }
+}
+function kwLineAdd(l) {
+  l = l || {};
+  const rows = $('kw-l-rows'), prev = rows.lastElementChild;
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><input type="date" class="kl-tgl" value="${esc(l.tgl || (prev ? '' : $('kw-tgl').value))}" onchange="kwLinesCalc()"></td>
+    <td><input type="time" class="kl-mulai" value="${esc(l.mulai || (prev ? prev.querySelector('.kl-mulai').value : ''))}" onchange="kwLinesCalc(true)"></td>
+    <td><input type="time" class="kl-selesai" value="${esc(l.selesai || (prev ? prev.querySelector('.kl-selesai').value : ''))}" onchange="kwLinesCalc(true)"></td>
+    <td><input type="number" class="kl-jam num" min="0" step="0.5" value="${l.jam || ''}" oninput="this.dataset.manual='1';kwLinesCalc(true)" style="width:70px"></td>
+    <td><input type="text" class="kl-ket" value="${esc(l.ket || '')}" placeholder="Mis. event New Year" oninput="kwLinesCalc()"></td>
+    <td><input type="number" class="kl-nom num" min="0" step="1" value="${l.nominal || ''}" oninput="this.dataset.manual='1';kwLinesCalc()" style="width:120px"></td>
+    <td><button class="btn sec sm" title="Hapus baris" onclick="this.closest('tr').remove();kwLinesCalc()">×</button></td>`;
+  if (l.jam) tr.querySelector('.kl-jam').dataset.manual = '1';
+  if (l.nominal) tr.querySelector('.kl-nom').dataset.manual = '1';
+  rows.appendChild(tr);
+  if (!l.tgl) kwLinesCalc(true);
+}
+function kwLines() {
+  return [...$('kw-l-rows').children].map(tr => ({
+    tgl: tr.querySelector('.kl-tgl').value, mulai: tr.querySelector('.kl-mulai').value, selesai: tr.querySelector('.kl-selesai').value,
+    jam: Number(tr.querySelector('.kl-jam').value) || 0, ket: tr.querySelector('.kl-ket').value.trim(), nominal: Number(tr.querySelector('.kl-nom').value) || 0 })).filter(l => l.tgl);
+}
+// recalc=true: jam dari mulai-selesai dan nominal dari jam × tarif dihitung ulang (kecuali diketik manual)
+function kwLinesCalc(recalc) {
+  const tarif = Number($('kw-l-tarif').value) || 0;
+  [...$('kw-l-rows').children].forEach(tr => {
+    const j = tr.querySelector('.kl-jam'), n = tr.querySelector('.kl-nom'), m = tr.querySelector('.kl-mulai').value, s = tr.querySelector('.kl-selesai').value;
+    if (recalc && m && s && (j.dataset.manual !== '1' || document.activeElement !== j)) {
+      const [h1, m1] = m.split(':').map(Number), [h2, m2] = s.split(':').map(Number);
+      let mins = (h2 * 60 + m2) - (h1 * 60 + m1); if (mins <= 0) mins += 1440;
+      if (document.activeElement !== j) { j.value = Math.round(mins / 30) / 2; j.dataset.manual = ''; }
+    }
+    if (recalc && tarif > 0 && Number(j.value) > 0 && document.activeElement !== n) { n.value = Math.round(Number(j.value) * tarif); n.dataset.manual = ''; }
+  });
+  const L = kwLines(), tot = L.reduce((a, l) => a + l.nominal, 0), jam = L.reduce((a, l) => a + l.jam, 0);
+  $('kw-nom').value = tot || '';
+  kwTerb();
+  if ($('kw-untuk').dataset.manual === '1') return;
+  const ds = L.map(l => l.tgl).sort(), per = ds.length ? (ds[0] === ds[ds.length - 1] ? tglID(ds[0]) : `${tglID(ds[0])} s.d. ${tglID(ds[ds.length - 1])}`) : '';
+  $('kw-untuk').value = 'Pembayaran lembur' + (L.length ? ` ${L.length} hari, tanggal ${per}` : '') + (jam ? ` (total ${kwJam(jam)} jam)` : '');
+}
+async function kwOpen(id, jenis) {
+  if (!INCOME_LOADED) { try { await loadIncome(); } catch (e) {} }
+  const k = id ? KW.find(x => x.Kw_ID === id) : null, det = (k && k.Detail) || {};
+  KW_EDIT = k ? k.Kw_ID : null;
+  const jen = k ? (k.Jenis || 'Penerimaan') : (jenis || 'Penerimaan'), lb = jen === 'Lembur';
+  $('kw-title').textContent = k ? 'Edit kwitansi ' + k.No : (lb ? 'Kwitansi pembayaran lembur staff' : 'Kwitansi penerimaan pembayaran');
+  $('kw-pen-list').innerHTML = [...new Set(KW.map(x => x.Penerima).filter(Boolean).concat([INV_HEAD_NAME]))].map(n => `<option value="${esc(n)}">`).join('');
+  $('kw-jab-list').innerHTML = [...new Set(KW.map(x => x.Jabatan).filter(Boolean).concat([INV_HEAD_TITLE, 'Shuttle Driver', 'Taxi Driver', 'Last Mile Driver', 'Mechanic', 'Admin Transport']))].map(n => `<option value="${esc(n)}">`).join('');
+  $('kw-jenis').value = jen;
+  $('kw-inc').innerHTML = kwIncOptions(k ? k.Income_ID : '');
+  $('kw-tgl').value = k ? k.Tanggal : today();
+  $('kw-metode').value = k && k.Metode ? k.Metode : 'Transfer bank';
+  $('kw-dari').value = k && !lb ? k.Dari : '';
+  $('kw-alamat').value = k && !lb ? k.Alamat : '';
+  $('kw-p-pen').value = k && !lb ? (k.Penerima || INV_HEAD_NAME) : INV_HEAD_NAME;
+  $('kw-p-jab').value = k && !lb ? (k.Penerima ? k.Jabatan : INV_HEAD_TITLE) : INV_HEAD_TITLE;
+  $('kw-l-pen').value = k && lb ? k.Penerima : '';
+  $('kw-l-jab').value = k && lb ? k.Jabatan : '';
+  $('kw-l-tarif').value = det.tarif || '';
+  $('kw-l-rows').innerHTML = '';
+  (det.lines || []).forEach(l => kwLineAdd(l));
+  $('kw-untuk').value = k ? k.Untuk : '';
+  $('kw-untuk').dataset.manual = k ? '1' : '';
+  $('kw-nom').value = k ? k.Nominal : '';
+  $('kw-cat').value = k ? k.Catatan : '';
+  kwJenisUI();
+  kwTerb();
+  $('kw-modal').classList.remove('hidden');
+}
+function kwFromIncome(id) {
+  const r = (INCOME || []).find(x => x.Income_ID === id);
+  if (!r) return;
+  const ym = String(r.Tanggal).slice(0, 7);
+  $('kw-dari').value = String(r.Pelanggan || '').replace(/^(Bayar langsung|Penjualan langsung)\s*-\s*/i, '');
+  $('kw-untuk').value = (finSrcLbl[(String(r.Sync_Key || '').split('|')[0])] || r.Sumber || 'Layanan transport') + ' periode ' + fmtPeriode(ym) + (r.Keterangan ? ' - ' + String(r.Keterangan).replace(/\s+/g, ' ').slice(0, 220) : '');
+  $('kw-nom').value = Math.round(Number(r.Nominal) || 0);
+  kwTerb();
+  if (r.Tgl_Bayar) $('kw-tgl').value = String(r.Tgl_Bayar).slice(0, 10);
+  if (/cost transfer/i.test(String(r.Metode_Bayar || ''))) $('kw-metode').value = 'Cost transfer';
+  else if (/cash|tunai/i.test(String(r.Metode_Bayar || '') + ' ' + r.Pelanggan)) $('kw-metode').value = 'Tunai';
+}
+async function kwSave(andPrint) {
+  const lb = $('kw-jenis').value === 'Lembur';
+  const d = { Kw_ID: KW_EDIT || '', Jenis: lb ? 'Lembur' : 'Penerimaan', Tanggal: $('kw-tgl').value, Untuk: $('kw-untuk').value,
+    Nominal: Number($('kw-nom').value) || 0, Metode: $('kw-metode').value, Catatan: $('kw-cat').value };
+  if (lb) {
+    const lines = kwLines();
+    if (!$('kw-l-pen').value.trim()) return toast('Isi nama staff penerima lembur');
+    if (!lines.length || lines.some(l => !(l.nominal > 0))) return toast('Isi rincian lembur: tanggal dan nominal tiap baris');
+    Object.assign(d, { Dari: KW_DEPT, Penerima: $('kw-l-pen').value, Jabatan: $('kw-l-jab').value, Detail: { tarif: Number($('kw-l-tarif').value) || 0, lines } });
+  } else Object.assign(d, { Dari: $('kw-dari').value, Alamat: $('kw-alamat').value, Income_ID: $('kw-inc').value, Penerima: $('kw-p-pen').value, Jabatan: $('kw-p-jab').value });
+  if (!d.Dari.trim() || !d.Untuk.trim() || !(d.Nominal > 0) || !d.Tanggal) return toast('Lengkapi tanggal, nama, keterangan dan jumlah');
+  const b = $('btn-kw'); b.disabled = true;
+  try {
+    const r = await apiPost('saveKw', d);
+    KW = r.rows || KW; KW_LOADED = true; kwRender();
+    $('kw-modal').classList.add('hidden');
+    toast('Kwitansi tersimpan');
+    if (andPrint) kwPrint(r.id);
+  } catch (e) { toast('Gagal: ' + e.message); }
+  finally { b.disabled = false; }
+}
+async function kwCancel(id) {
+  const k = KW.find(x => x.Kw_ID === id);
+  if (!k) return;
+  const alasan = prompt(`Batalkan kwitansi ${k.No}? Nomornya tetap tercatat sebagai batal.\nAlasan (opsional):`, '');
+  if (alasan === null) return;
+  try { const r = await apiPost('cancelKw', { Kw_ID: id, alasan }); KW = r.rows || KW; kwRender(); toast('Kwitansi dibatalkan'); }
+  catch (e) { toast('Gagal: ' + e.message); }
+}
+function kwPrint(id) {
+  const k = KW.find(x => x.Kw_ID === id);
+  if (!k) return toast('Kwitansi tidak ditemukan');
+  const lb = k.Jenis === 'Lembur', det = k.Detail || {}, L = det.lines || [];
+  const en = (enWords(k.Nominal) + ' rupiah').replace(/\s+/g, ' ').trim();
+  const isHead = n => String(n || '').trim().toLowerCase() === INV_HEAD_NAME.toLowerCase();
+  const sig = (cap, name, title, ttd) => `<div class="kw-sign"><div class="kw-se">${cap}</div><div class="kw-ttd">${ttd ? TTD_HEAD_SVG : ''}</div>
+    ${name ? `<b>${esc(name)}</b>` : '<span class="kw-line"></span>'}<div>${esc(title || '')}</div></div>`;
+  const row = (l, e, v, cls) => `<tr><td class="kw-l">${l}<i>${e}</i></td><td class="kw-c">:</td><td class="kw-v ${cls || ''}">${v}</td></tr>`;
+  const sum = `<b>${esc(terbilangCap(k.Nominal))} rupiah</b><div class="kw-s">${esc(en.charAt(0).toUpperCase() + en.slice(1))}</div>`;
+  const rows = lb
+    ? row('Telah terima dari', 'Received from', `<b>${esc(k.Dari || KW_DEPT)}</b>`)
+      + row('Nama penerima', 'Recipient', `<b>${esc(k.Penerima)}</b>${k.Jabatan ? ` · ${esc(k.Jabatan)}` : ''}`)
+      + row('Uang sejumlah', 'The sum of', sum, 'kw-w')
+      + row('Untuk pembayaran', 'Being payment for', esc(k.Untuk))
+      + row('Cara bayar', 'Payment method', esc(k.Metode || '-'))
+    : row('Telah terima dari', 'Received from', `<b>${esc(k.Dari)}</b>${k.Alamat ? `<div class="kw-s">${esc(k.Alamat)}</div>` : ''}`)
+      + row('Uang sejumlah', 'The sum of', sum, 'kw-w')
+      + row('Untuk pembayaran', 'Being payment for', esc(k.Untuk))
+      + row('Cara bayar', 'Payment method', esc(k.Metode || '-'));
+  const jamTot = L.reduce((a, l) => a + (Number(l.jam) || 0), 0);
+  const lines = lb && L.length ? `<table class="kw-det"><thead><tr><th>No</th><th>Tanggal / Date</th><th>Jam / Time</th><th class="num">Jam / Hours</th><th>Keterangan / Description</th><th class="num">Nominal</th></tr></thead><tbody>
+      ${L.slice().sort((a, b) => a.tgl.localeCompare(b.tgl)).map((l, i) => `<tr><td>${i + 1}</td><td>${esc(tglID(l.tgl))}</td><td>${l.mulai && l.selesai ? esc(l.mulai + ' - ' + l.selesai) : '-'}</td><td class="num">${l.jam ? kwJam(l.jam) : '-'}</td><td>${esc(l.ket || '')}</td><td class="num">${rpID(l.nominal)}</td></tr>`).join('')}
+      <tr class="kw-dt"><td colspan="3">Total${det.tarif ? ` · tarif ${rpID(det.tarif)}/jam` : ''}</td><td class="num">${jamTot ? kwJam(jamTot) : ''}</td><td></td><td class="num">${rpID(k.Nominal)}</td></tr></tbody></table>` : '';
+  const pen = k.Penerima || INV_HEAD_NAME, penJab = k.Penerima ? k.Jabatan : INV_HEAD_TITLE;
+  const signs = lb
+    ? sig('Yang membayar / Paid by', INV_HEAD_NAME, INV_HEAD_TITLE, true) + sig('Yang menerima / Received by', k.Penerima, k.Jabatan, false)
+    : sig('Yang menyerahkan / Paid by', '', k.Dari, false) + sig('Yang menerima / Received by', pen, penJab, isHead(pen));
+  $('print-area').innerHTML = `<div class="kw-doc">
+    <div class="kw-top">${logoTag().replace('class="doc-logo"', 'class="doc-logo" style="height:30px;width:auto;margin:0"')}
+      <div class="kw-co"><b>PT Wooden Fish Village</b><br>Transport Department<br>Jl. Pantai Nyanyi, Desa Beraban, Kec. Kediri, Kab. Tabanan, Bali</div></div>
+    <div class="kw-h"><div class="kw-t">KWITANSI</div><div class="kw-te">${lb ? 'OVERTIME PAYMENT RECEIPT' : 'OFFICIAL RECEIPT'}</div><div class="kw-no">No. ${esc(k.No)}</div></div>
+    <table class="kw-t2">${rows}</table>${lines}
+    <div class="kw-bot">
+      <div><div class="kw-amt"><span>Jumlah / Amount</span><b>Rp ${Math.round(k.Nominal).toLocaleString('id-ID')},-</b></div>
+        <div class="kw-date">Tabanan, ${esc(tglID(k.Tanggal))}</div></div>
+      <div class="kw-signs">${signs}</div>
+    </div>
+    <div class="kw-foot">${lb ? 'Dengan menandatangani kwitansi ini, staff menyatakan telah menerima pembayaran lembur di atas secara penuh. By signing, the employee confirms full receipt of the overtime payment above.'
+      : 'Kwitansi ini sah sebagai bukti penerimaan pembayaran oleh Transport Department, PT Wooden Fish Village. This receipt is valid as proof of payment received.'}</div>
+  </div>`;
+  setPageSize(lb && L.length > 1 ? 'A4 portrait' : 'A5 landscape');   // lembur dengan rincian beberapa hari tidak muat di A5
+  printAs('Kwitansi ' + k.No.replace(/\//g, '-') + ' ' + (lb ? k.Penerima : k.Dari));
+}
+
 async function finApplyInv() {
   const items = [...document.querySelectorAll('.fin-ib:checked')].map(c => FIN.inv[+c.dataset.i]).map(x => ({ Income_ID: x.Income_ID, inv: true, no: x.no, tgl: x.tgl }));
   if (!items.length) return toast('Pilih invoice dulu');
@@ -4013,6 +4286,7 @@ function setSub(group, name) {
   try { localStorage.setItem('tf-sub-' + group, name); } catch (e) {}
   if (group === 'income' && name === 'rental') renderRentChart();
   if (group === 'income' && name === 'fin' && !FIN) finLoad();
+  if (group === 'income' && name === 'kw') kwLoad();
   if (group === 'income' && name === 'tdept' && !TD) tdLoad();
   if (group === 'pr' && name === 'kat') pcInit();
   if (group === 'agr' && name === 'invoice') showInvTab();
@@ -7881,7 +8155,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '28 Des 2026 · cocokkan laporan Finance (GL & invoice)';
+const APP_VER = '28 Des 2026 · kwitansi lembur staff';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
