@@ -715,6 +715,9 @@ body.viewer [data-edit]{display:none!important}
 
 .dv-tabs{margin-bottom:12px}#print-area .kw-doc{font-size:11.5px;color:#111;border:1.5px solid #1e5246;border-radius:8px;padding:14px 18px;position:relative}#print-area .kw-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1.5px solid #1e5246;padding-bottom:8px}#print-area .kw-co{text-align:right;font-size:9.5px;color:#444;line-height:1.4}#print-area .kw-h{display:flex;align-items:baseline;gap:10px;margin:10px 0 6px}#print-area .kw-t{font-size:20px;font-weight:800;letter-spacing:2px;color:#1e5246}#print-area .kw-te{font-size:10px;letter-spacing:2px;color:#666}#print-area .kw-no{margin-left:auto;font-weight:700}#print-area .kw-t2{width:100%;border-collapse:collapse}#print-area .kw-t2 td{padding:5px 4px;vertical-align:top;border-bottom:1px dotted #bbb}#print-area .kw-l{width:150px;font-weight:600}#print-area .kw-l i{display:block;font-weight:400;font-size:9px;color:#777}#print-area .kw-c{width:10px}#print-area .kw-w{background:#f3f7f5}#print-area .kw-s{font-size:9.5px;color:#555;font-style:italic;margin-top:2px}#print-area .kw-bot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:12px}#print-area .kw-amt{border:2px solid #1e5246;border-radius:6px;padding:6px 14px;background:#f3f7f5}#print-area .kw-amt span{display:block;font-size:9px;color:#555}#print-area .kw-amt b{font-size:17px;color:#1e5246}#print-area .kw-signs{display:flex;gap:18px}#print-area .kw-sign{text-align:center;min-width:170px;font-size:10px}#print-area .kw-line{display:block;border-bottom:1px solid #333;width:160px;margin:0 auto 2px;height:14px}#print-area .kw-date{font-size:10.5px;margin-top:8px}#print-area .kw-det{width:100%;border-collapse:collapse;margin-top:8px;font-size:9.5px}#print-area .kw-det th{background:#1e5246;color:#fff;padding:3px 5px;text-align:left;font-weight:600}#print-area .kw-det td{padding:3px 5px;border-bottom:1px solid #ddd}#print-area .kw-det .num{text-align:right}#print-area .kw-dt td{font-weight:700;background:#f3f7f5}
 .kw-lt input{margin:0;padding:6px 7px;min-width:0}.kw-lt input[type=date]{width:138px}.kw-lt input[type=time]{width:108px}.kw-lt .kl-ket{width:150px}.kw-lt .kl-nom{width:105px!important}.kw-lt td{padding:4px 3px}#print-area .kw-se{color:#555;margin-top:2px}#print-area .kw-ttd{height:42px;display:flex;justify-content:center;margin:3px 0}#print-area .kw-ttd svg{height:42px;width:auto}#print-area .kw-foot{margin-top:10px;font-size:8.5px;color:#777;border-top:1px solid #ddd;padding-top:5px}
+.fin-row{cursor:pointer}.fin-row:hover td{background:#f3f7f5}.fd-sec{margin-top:14px}.fd-h{font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#1e5246;margin-bottom:6px}
+.fd-t .fd-desc td{font-size:12px;color:#555;border-top:0;padding-top:0}.fd-tl{list-style:none;margin:0;padding:0 0 0 4px;border-left:2px solid #d6e4de}.fd-tl li{display:flex;gap:12px;padding:6px 0 6px 12px;position:relative}
+.fd-tl li:before{content:'';position:absolute;left:-6px;top:11px;width:10px;height:10px;border-radius:50%;background:#1e5246}.fd-w{min-width:118px;font-size:12px;color:#555;white-space:nowrap}
 .dvf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.dvf .seg{display:inline-flex;border:1px solid var(--line,#e5e7eb);border-radius:10px;overflow:hidden;background:#fff}.dvf .seg button{border:0;background:none;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer;color:#374151;margin:0}.dvf .seg button+button{border-left:1px solid var(--line,#e5e7eb)}.dvf .seg button.active{background:#1e5246;color:#fff;font-weight:600}#view-summary.dv-on>*:not(.page-head):not(#dash-dvtabs):not(#dash-dv){display:none!important}
 .dv-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:900px){.dv-grid{grid-template-columns:1fr}}
 .dv-ops{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.dv-ops div{background:#f3f4f6;border-radius:10px;padding:8px 12px;min-width:120px}.dv-ops b{display:block;font-size:18px}.dv-ops span{font-size:12px;color:#6b7280}
@@ -2293,6 +2296,12 @@ body.viewer [data-edit]{display:none!important}
       <button class="btn sec" style="margin:0" onclick="saveInv(true)">Simpan &amp; PDF</button>
       <button class="btn danger hidden" style="margin:0" id="btn-iv2-del" onclick="delInv()">Hapus</button>
     </div>
+  </div>
+</div>
+<div class="modal hidden" id="fd-modal" onclick="if (event.target === this) this.classList.add('hidden')">
+  <div class="modal-box" style="max-width:860px">
+    <div class="modal-head"><b id="fd-title">Detail transaksi</b><button class="btn sec sm" onclick="$('fd-modal').classList.add('hidden')">Tutup</button></div>
+    <div id="fd-body"></div>
   </div>
 </div>
 <div class="modal hidden" id="kw-modal" onclick="if (event.target === this) this.classList.add('hidden')">
@@ -3996,13 +4005,13 @@ function finRender() {
   if (FIN_TAB === 'full') {
     B.innerHTML = `<div class="btns" style="margin:8px 0"><label style="display:flex;gap:6px;align-items:center;font-weight:400;margin:0"><input type="checkbox" id="fin-all" style="width:auto;margin:0" checked onchange="document.querySelectorAll('.fin-cb').forEach(c=>c.checked=this.checked)"> Pilih semua</label>
       <button class="btn" style="margin:0" onclick="finApply()">Tandai lunas yang dipilih</button><span class="muted" style="align-self:center">Nominal tetap mengikuti aplikasi. Yang diubah hanya No SO dan status lunas (cost transfer, tanggal posting Finance).</span></div>` +
-      tbl(['', 'Periode', 'Sumber', 'Pelanggan', 'Tagihan app', 'Dibayar Finance', 'Komponen', 'No SO', 'Tgl posting'], full.map((x, i) => `<tr><td><input type="checkbox" class="fin-cb" data-i="${FIN.cocok.indexOf(x)}" checked style="width:auto;margin:0"></td>
+      tbl(['', 'Periode', 'Sumber', 'Pelanggan', 'Tagihan app', 'Dibayar Finance', 'Komponen', 'No SO', 'Tgl posting'], full.map((x, i) => `<tr class="fin-row" onclick="finDetail('c', ${FIN.cocok.indexOf(x)}, event)"><td><input type="checkbox" class="fin-cb" data-i="${FIN.cocok.indexOf(x)}" checked style="width:auto;margin:0"></td>
         <td>${esc(x.ym)}</td><td>${esc(finSrcLbl[x.src] || x.src)}</td><td><b>${esc(x.pelanggan)}</b><div class="al-sub">${esc(x.ket)}</div></td>
         <td class="num">${rp(x.nominal)}</td><td class="num">${rp(x.paid)}${Math.abs(x.paid - x.nominal) > 1000 ? `<div class="al-sub">nominal Finance beda, tagihan app tetap ${rp(x.nominal)}</div>` : ''}</td>
         <td>${x.komponen ? x.komponenBayar + '/' + x.komponen : '-'}</td><td class="al-sub" style="max-width:220px">${esc(x.sos.slice(0, 6).join(', '))}${x.sos.length > 6 ? ' +' + (x.sos.length - 6) : ''}</td><td>${esc(fmtTgl(x.tgl))}</td></tr>`));
   } else if (FIN_TAB === 'part') {
     B.innerHTML = `<div class="hint">Sebagian booking / WO sudah ada cost transfer-nya. Sisanya belum dibayar atau belum punya nomor SO, perlu ditagih ulang ke departemen. Tidak ditandai lunas otomatis.</div>` +
-      tbl(['Periode', 'Sumber', 'Pelanggan', 'Tagihan app', 'Dibayar Finance', 'Sisa', 'Komponen dibayar', 'Tanpa SO', 'No SO dibayar'], part.map(x => `<tr><td>${esc(x.ym)}</td><td>${esc(finSrcLbl[x.src] || x.src)}</td><td><b>${esc(x.pelanggan)}</b></td>
+      tbl(['Periode', 'Sumber', 'Pelanggan', 'Tagihan app', 'Dibayar Finance', 'Sisa', 'Komponen dibayar', 'Tanpa SO', 'No SO dibayar'], part.map(x => `<tr class="fin-row" onclick="finDetail('c', ${FIN.cocok.indexOf(x)}, event)"><td>${esc(x.ym)}</td><td>${esc(finSrcLbl[x.src] || x.src)}</td><td><b>${esc(x.pelanggan)}</b></td>
         <td class="num">${rp(x.nominal)}</td><td class="num">${rp(x.paid)}</td><td class="num neg">${rp(Math.max(0, x.nominal - x.paid))}</td><td>${x.komponen ? x.komponenBayar + '/' + x.komponen : '-'}</td><td>${x.noSo || '-'}</td><td class="al-sub">${esc(x.sos.slice(0, 6).join(', '))}</td></tr>`));
   } else if (FIN_TAB === 'inv') {
     const I = FIN.inv || [];
@@ -4010,7 +4019,7 @@ function finRender() {
       <div class="btns" style="margin:8px 0"><button class="btn" style="margin:0" onclick="finApplyInv()">Isi nomor invoice yang dipilih</button></div>` +
       tbl(['', 'Periode', 'Pelanggan di app', 'Tagihan app', 'Invoice Finance', 'Nilai invoice', 'Tgl invoice', 'Status app'], I.slice().sort((a, b) => String(b.tgl).localeCompare(String(a.tgl))).map(x => {
         const done = String(x.noSo).indexOf(x.no) >= 0;
-        return `<tr><td>${done ? '<span class="al-sub" style="color:#047857">sudah</span>' : `<input type="checkbox" class="fin-ib" data-i="${I.indexOf(x)}" checked style="width:auto;margin:0">`}</td>
+        return `<tr class="fin-row" onclick="finDetail('i', ${I.indexOf(x)}, event)"><td>${done ? '<span class="al-sub" style="color:#047857">sudah</span>' : `<input type="checkbox" class="fin-ib" data-i="${I.indexOf(x)}" checked style="width:auto;margin:0">`}</td>
         <td>${esc(x.ym)}</td><td><b>${esc(x.pelanggan)}</b><div class="al-sub">${esc(x.ket)}</div></td><td class="num">${rp(x.nominal)}</td><td>${esc(x.no)}<div class="al-sub">${esc(x.partner)}</div></td><td class="num">${rp(x.amt)}</td><td>${esc(fmtTgl(x.tgl))}</td><td>${esc(x.status)}</td></tr>`; }));
   } else if (FIN_TAB === 'lepas') {
     const L = FIN.lepas;
@@ -4021,7 +4030,7 @@ function finRender() {
       <select id="fin-lm" onchange="finRender()" style="margin:0;max-width:220px" title="Bulan posting Finance"><option value="">Semua bulan posting</option>${[...new Set(L.map(x => String(x.date).slice(0, 7)).filter(Boolean))].sort().reverse().map(m => `<option value="${m}" ${(($('fin-lm') || {}).value || FIN_LM) === m ? 'selected' : ''}>Posting ${esc(fmtPeriode(m))}</option>`).join('')}</select>
       <button class="btn" style="margin:0" onclick="finAdd()">Tambahkan yang dipilih sebagai income</button></div>` +
       tbl(['', 'Periode', 'Jenis', 'Dokumen / SO', 'Nominal', 'Tgl posting', 'Keterangan Finance'], L.filter(x => (!($('fin-lj') || {}).value || x.jenis === $('fin-lj').value) && (!FIN_LM || String(x.date).slice(0, 7) === FIN_LM))
-        .slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).map(x => `<tr>
+        .slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).map(x => `<tr class="fin-row" onclick="finDetail('l', ${L.indexOf(x)}, event)">
         <td>${x.sudah ? '<span class="al-sub" style="color:#047857">sudah</span>' : `<input type="checkbox" class="fin-lb" data-i="${L.indexOf(x)}" ${x.saran ? 'checked' : ''} style="width:auto;margin:0">`}</td>
         <td>${esc(x.periode)}</td><td>${esc(x.jenis)}<div class="al-sub">${x.inv ? 'Invoice · jadi Belum dibayar' : 'Cost transfer · jadi Lunas'}</div></td><td class="al-sub">${esc(x.src || '')}${x.so && x.so !== x.src ? '<br>' + esc(x.so) : ''}</td><td class="num">${rp(x.amt)}</td><td>${esc(fmtTgl(x.date))}</td>
         <td class="al-sub" style="max-width:460px">${esc(x.desc)}${x.mirip ? `<div style="color:#b45309;margin-top:3px"><b>Cek dulu</b>, di app ada: ${esc(x.mirip)}</div>` : ''}</td></tr>`));
@@ -4050,6 +4059,56 @@ async function finApply() {
   } catch (e) { toast('Gagal: ' + e.message); }
 }
 let FIN_LM = null;
+// Detail satu transaksi Cek Finance: baris laporan Finance (tab + nomor baris), tagihan di aplikasi, dan riwayatnya
+const FD_SRC_EXPL = { so: 'Dicocokkan lewat nomor SO yang sama di aplikasi dan laporan Finance', departemen: 'Sewa EV: dicocokkan lewat departemen dan periode sewa', nominal: 'Dicocokkan lewat nominal sama persis, departemen dan periode', nomor: 'Dicocokkan lewat nomor invoice Finance yang dicatat di Permintaan Invoice' };
+function finDetail(kind, i, ev) {
+  if (ev && ev.target && ev.target.closest('input,button,a,label')) return;
+  const x = kind === 'c' ? FIN.cocok[i] : kind === 'i' ? (FIN.inv || [])[i] : FIN.lepas[i];
+  if (!x) return;
+  const S = FIN.sumber, fin = x.fin || (kind === 'l' ? [x] : []);
+  const tot = fin.reduce((a, f) => a + (Number(f.amt) || 0), 0);
+  const finTbl = fin.length ? `<div class="tablewrap"><table class="fd-t"><thead><tr><th>Dokumen</th><th>Tgl posting</th><th>No SO / akun</th><th class="num">Nominal</th><th>Lokasi di laporan</th></tr></thead><tbody>
+      ${fin.map(f => `<tr><td class="nw"><b>${esc(f.src || '-')}</b></td><td class="nw">${esc(fmtTgl(f.date))}</td><td class="al-sub">${esc(f.so || f.ref || '-')}</td><td class="num">${rp(f.amt)}</td>
+        <td class="nw">${f.tab ? `Tab <b>${esc(f.tab)}</b> · baris <b>${f.row}</b>` : '-'}</td></tr>
+        <tr class="fd-desc"><td colspan="5">${esc(f.desc || '')}${f.per ? ` <span class="kd-st s0">periode ${esc(fmtPeriode(f.per))}</span>` : ''}</td></tr>`).join('')}
+      ${fin.length > 1 ? `<tr><td colspan="3"><b>Total</b></td><td class="num"><b>${rp(tot)}</b></td><td></td></tr>` : ''}</tbody></table></div>` : '<div class="muted">Tidak ada baris Finance.</div>';
+  const title = kind === 'l' ? 'Ada di Finance, belum ada di aplikasi' : kind === 'i' ? 'Invoice Finance · ' + x.no : 'Tagihan ' + (x.pelanggan || '') + ' · ' + (x.ym || '');
+  $('fd-title').textContent = title;
+  $('fd-body').innerHTML = `
+    <div class="fd-sec"><div class="fd-h">Sumber data Finance</div>
+      <div class="muted" style="margin-bottom:6px">Laporan: <a href="${esc(S.url)}" target="_blank" rel="noopener" data-noi18n>${esc(S.nama)}</a> (data sampai ${esc(fmtTgl(S.sampai))}). Cari nomor dokumen atau buka tab dan baris yang disebut.</div>
+      ${x.lewat && FD_SRC_EXPL[x.lewat] ? `<div class="hint" style="margin:0 0 8px">${esc(FD_SRC_EXPL[x.lewat])}</div>` : ''}
+      ${finTbl}</div>
+    ${x.Income_ID ? `<div class="fd-sec"><div class="fd-h">Tagihan di aplikasi</div><div id="fd-app" class="muted">Memuat...</div></div>
+      <div class="fd-sec"><div class="fd-h">Riwayat</div><div id="fd-hist" class="muted">Memuat...</div></div>`
+      : `<div class="fd-sec"><div class="fd-h">Di aplikasi</div><div class="muted">Belum ada tagihan yang cocok di aplikasi${x.sudah ? ' (sudah ditambahkan sebagai income dari Cek Finance)' : ''}.</div>
+        ${x.mirip ? `<div style="color:#b45309;margin-top:6px"><b>Cek dulu</b>, tagihan mirip di app: ${esc(x.mirip)}</div>` : ''}</div>`}`;
+  $('fd-modal').classList.remove('hidden');
+  if (x.Income_ID) fdLoad(x.Income_ID);
+}
+async function fdLoad(id) {
+  try {
+    const d = await apiGet({ action: 'incHistory', id });
+    const r = d.row, url = sourceUrl(r.Sumber_Data);
+    const kv = [['Periode / tanggal', esc(fmtTgl(r.Tanggal))], ['Sumber', esc(r.Sumber || '-') + (r.Sumber_Data ? ` <span class="al-sub">(${esc(r.Sumber_Data)})</span>` : '')],
+      ['Pelanggan', '<b>' + esc(r.Pelanggan || '-') + '</b>'], ['Keterangan', esc(r.Keterangan || '-')],
+      ['Nominal', '<b>' + rp(r.Nominal) + '</b>' + (r.Nominal_Sumber && Number(r.Nominal_Sumber) !== Number(r.Nominal) ? ` <span class="al-sub">sumber ${rp(r.Nominal_Sumber)}${r.Catatan_Nominal ? ' · ' + esc(r.Catatan_Nominal) : ''}</span>` : '')],
+      ['Status', esc(r.Status || '-') + (r.Tgl_Bayar ? ' · ' + esc(fmtTgl(r.Tgl_Bayar)) : '')], ['No SO', esc(r.No_SO || '-')],
+      ['Kunci data', `<span class="al-sub" data-noi18n>${esc(r.Sync_Key || r.Income_ID)}</span>`]];
+    $('fd-app').className = '';
+    $('fd-app').innerHTML = `<div class="kv">${kv.map(([k, v]) => `<div>${esc(k)}</div><div>${v}</div>`).join('')}</div>
+      <div class="btns" style="justify-content:flex-start;margin-top:8px">${INCOME.find(y => y.Income_ID === id) ? `<button class="btn sec sm" style="margin:0" onclick="$('fd-modal').classList.add('hidden');openIncome('${esc(id)}')">Buka detail income</button>` : ''}
+        ${url ? `<a class="btn sec sm" style="margin:0" href="${esc(url)}" target="_blank" rel="noopener">Buka sheet sumber (${esc(r.Sumber_Data)})</a>` : ''}
+        ${r.Bukti_URL ? `<a class="btn sec sm" style="margin:0" href="${esc(r.Bukti_URL)}" target="_blank" rel="noopener">Bukti bayar</a>` : ''}</div>`;
+    $('fd-hist').className = '';
+    $('fd-hist').innerHTML = d.ev.length ? `<ul class="fd-tl">${d.ev.map(e => `<li><div class="fd-w">${esc(fmtTgl(e.w.slice(0, 10)))}${e.w.length > 10 ? ' ' + esc(e.w.slice(11)) : ''}</div>
+        <div><b>${esc(e.jenis)}</b>${e.oleh ? ` <span class="al-sub">oleh ${esc(e.oleh)}</span>` : ''}<div class="al-sub">${esc(e.ket)}</div></div></li>`).join('')}</ul>` : '<div class="muted">Belum ada riwayat.</div>';
+  } catch (e) {
+    const m = /Aksi tidak dikenal|tidak dikenal|Unknown/i.test(e.message) ? 'Apps Script belum versi terbaru. Deploy ulang Code.gs (New version).' : e.message;
+    if ($('fd-app')) $('fd-app').innerHTML = `<span class="neg">Gagal memuat: ${esc(m)}</span>`;
+    if ($('fd-hist')) $('fd-hist').innerHTML = '';
+  }
+}
 // ---------- KWITANSI ----------
 // Penerimaan: uang masuk ke Transport Dept. Lembur: Transport Dept membayar lembur staff, staff penerima menandatangani.
 let KW = [], KW_LOADED = false, KW_EDIT = null;
@@ -8155,7 +8214,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '28 Des 2026 · kwitansi lembur staff';
+const APP_VER = '29 Des 2026 · detail & riwayat Cek Finance';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
