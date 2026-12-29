@@ -715,7 +715,7 @@ body.viewer [data-edit]{display:none!important}
 
 .dv-tabs{margin-bottom:12px}#print-area .kw-doc{font-size:11.5px;color:#111;border:1.5px solid #1e5246;border-radius:8px;padding:14px 18px;position:relative}#print-area .kw-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1.5px solid #1e5246;padding-bottom:8px}#print-area .kw-co{text-align:right;font-size:9.5px;color:#444;line-height:1.4}#print-area .kw-h{display:flex;align-items:baseline;gap:10px;margin:10px 0 6px}#print-area .kw-t{font-size:20px;font-weight:800;letter-spacing:2px;color:#1e5246}#print-area .kw-te{font-size:10px;letter-spacing:2px;color:#666}#print-area .kw-no{margin-left:auto;font-weight:700}#print-area .kw-t2{width:100%;border-collapse:collapse}#print-area .kw-t2 td{padding:5px 4px;vertical-align:top;border-bottom:1px dotted #bbb}#print-area .kw-l{width:150px;font-weight:600}#print-area .kw-l i{display:block;font-weight:400;font-size:9px;color:#777}#print-area .kw-c{width:10px}#print-area .kw-w{background:#f3f7f5}#print-area .kw-s{font-size:9.5px;color:#555;font-style:italic;margin-top:2px}#print-area .kw-bot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:12px}#print-area .kw-amt{border:2px solid #1e5246;border-radius:6px;padding:6px 14px;background:#f3f7f5}#print-area .kw-amt span{display:block;font-size:9px;color:#555}#print-area .kw-amt b{font-size:17px;color:#1e5246}#print-area .kw-signs{display:flex;gap:18px}#print-area .kw-sign{text-align:center;min-width:170px;font-size:10px}#print-area .kw-line{display:block;border-bottom:1px solid #333;width:160px;margin:0 auto 2px;height:14px}#print-area .kw-date{font-size:10.5px;margin-top:8px}#print-area .kw-det{width:100%;border-collapse:collapse;margin-top:8px;font-size:9.5px}#print-area .kw-det th{background:#1e5246;color:#fff;padding:3px 5px;text-align:left;font-weight:600}#print-area .kw-det td{padding:3px 5px;border-bottom:1px solid #ddd}#print-area .kw-det .num{text-align:right}#print-area .kw-dt td{font-weight:700;background:#f3f7f5}
 .kw-lt input{margin:0;padding:6px 7px;min-width:0}.kw-lt input[type=date]{width:138px}.kw-lt input[type=time]{width:108px}.kw-lt .kl-ket{width:150px}.kw-lt .kl-nom{width:105px!important}.kw-lt td{padding:4px 3px}#print-area .kw-se{color:#555;margin-top:2px}#print-area .kw-ttd{height:42px;display:flex;justify-content:center;margin:3px 0}#print-area .kw-ttd svg{height:42px;width:auto}#print-area .kw-foot{margin-top:10px;font-size:8.5px;color:#777;border-top:1px solid #ddd;padding-top:5px}
-.fin-row{cursor:pointer}.fin-row:hover td{background:#f3f7f5}.fd-sec{margin-top:14px}.fd-h{font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#1e5246;margin-bottom:6px}
+.fin-st{cursor:pointer;transition:border-color .15s,box-shadow .15s}.fin-st:hover{border-color:#1e5246}.fin-st.on{border-color:#1e5246;box-shadow:0 0 0 2px rgba(30,82,70,.18)}.fin-row{cursor:pointer}.fin-row:hover td{background:#f3f7f5}.fd-sec{margin-top:14px}.fd-h{font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#1e5246;margin-bottom:6px}
 .fd-t .fd-desc td{font-size:12px;color:#555;border-top:0;padding-top:0}.fd-tl{list-style:none;margin:0;padding:0 0 0 4px;border-left:2px solid #d6e4de}.fd-tl li{display:flex;gap:12px;padding:6px 0 6px 12px;position:relative}
 .fd-tl li:before{content:'';position:absolute;left:-6px;top:11px;width:10px;height:10px;border-radius:50%;background:#1e5246}.fd-w{min-width:118px;font-size:12px;color:#555;white-space:nowrap}
 .dvf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.dvf .seg{display:inline-flex;border:1px solid var(--line,#e5e7eb);border-radius:10px;overflow:hidden;background:#fff}.dvf .seg button{border:0;background:none;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer;color:#374151;margin:0}.dvf .seg button+button{border-left:1px solid var(--line,#e5e7eb)}.dvf .seg button.active{background:#1e5246;color:#fff;font-weight:600}#view-summary.dv-on>*:not(.page-head):not(#dash-dvtabs):not(#dash-dv){display:none!important}
@@ -3987,6 +3987,13 @@ function finTab(t) {
   document.querySelectorAll('#fin-tabs button').forEach(x => x.classList.toggle('active', x.dataset.f === t));
   finRender();
 }
+// Kartu ringkasan bisa diklik: buka tab daftarnya lalu gulir ke tabel
+function finGo(t) {
+  if (t === 'lepas') { FIN_LM = ''; if ($('fin-lm')) $('fin-lm').value = ''; }   // dari kartu: semua bulan posting, sama dengan angka di kartu
+  finTab(t);
+  const el = $('fin-tabs');
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 const finOpen = () => FIN ? FIN.cocok.filter(x => x.status !== 'Lunas') : [];
 function finRender() {
   if (!FIN) return;
@@ -3995,11 +4002,11 @@ function finRender() {
   const full = finOpen().filter(x => x.full), part = finOpen().filter(x => !x.full), lepas = FIN.lepas.filter(x => !x.sudah), poOpen = FIN.po.filter(p => p.open > 1);
   const invNew = (FIN.inv || []).filter(x => String(x.noSo).indexOf(x.no) < 0);
   $('fin-stats').innerHTML = `
-    <div class="stat"><div class="l">Sudah dibayar, di app belum lunas</div><div class="v pos">${full.length}</div><div class="muted">${rp(full.reduce((a, x) => a + x.nominal, 0))}</div></div>
-    <div class="stat"><div class="l">Dibayar sebagian</div><div class="v">${part.length}</div><div class="muted">dibayar ${rp(part.reduce((a, x) => a + x.paid, 0))} dari ${rp(part.reduce((a, x) => a + x.nominal, 0))}</div></div>
-    <div class="stat"><div class="l">Ada di Finance, belum ada di app</div><div class="v">${lepas.length}</div><div class="muted">${rp(lepas.reduce((a, x) => a + x.amt, 0))}</div></div>
-    <div class="stat"><div class="l">Invoice Finance belum dicatat di app</div><div class="v">${invNew.length}</div><div class="muted">${rp(invNew.reduce((a, x) => a + x.amt, 0))}</div></div>
-    <div class="stat"><div class="l">PO masih open</div><div class="v neg">${poOpen.length}</div><div class="muted">${rp(poOpen.reduce((a, x) => a + x.open, 0))}</div></div>`;
+    <div class="stat fin-st${FIN_TAB === 'full' ? ' on' : ''}" onclick="finGo('full')" title="Klik untuk lihat daftarnya"><div class="l">Sudah dibayar, di app belum lunas</div><div class="v pos">${full.length}</div><div class="muted">${rp(full.reduce((a, x) => a + x.nominal, 0))}</div></div>
+    <div class="stat fin-st${FIN_TAB === 'part' ? ' on' : ''}" onclick="finGo('part')" title="Klik untuk lihat daftarnya"><div class="l">Dibayar sebagian</div><div class="v">${part.length}</div><div class="muted">dibayar ${rp(part.reduce((a, x) => a + x.paid, 0))} dari ${rp(part.reduce((a, x) => a + x.nominal, 0))}</div></div>
+    <div class="stat fin-st${FIN_TAB === 'lepas' ? ' on' : ''}" onclick="finGo('lepas')" title="Klik untuk lihat daftarnya"><div class="l">Ada di Finance, belum ada di app</div><div class="v">${lepas.length}</div><div class="muted">${rp(lepas.reduce((a, x) => a + x.amt, 0))}</div></div>
+    <div class="stat fin-st${FIN_TAB === 'inv' ? ' on' : ''}" onclick="finGo('inv')" title="Klik untuk lihat daftarnya"><div class="l">Invoice Finance belum dicatat di app</div><div class="v">${invNew.length}</div><div class="muted">${rp(invNew.reduce((a, x) => a + x.amt, 0))}</div></div>
+    <div class="stat fin-st${FIN_TAB === 'po' ? ' on' : ''}" onclick="finGo('po')" title="Klik untuk lihat daftarnya"><div class="l">PO masih open</div><div class="v neg">${poOpen.length}</div><div class="muted">${rp(poOpen.reduce((a, x) => a + x.open, 0))}</div></div>`;
   const B = $('fin-body');
   const tbl = (head, rows) => rows.length ? `<div class="tablewrap"><table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>` : '<div class="muted" style="padding:12px 0">Tidak ada data.</div>';
   if (FIN_TAB === 'full') {
@@ -8214,7 +8221,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '29 Des 2026 · detail & riwayat Cek Finance';
+const APP_VER = '29 Des 2026 · kartu Cek Finance bisa diklik';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
