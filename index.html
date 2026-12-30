@@ -3571,13 +3571,21 @@ function qrBody(o) {
   if (capex) pts.push(`Asset purchases (capex) IDR ${M(capex)} in ${capexRows.length} item(s)${capexRows[0] ? ', largest: ' + esc(capexRows.slice().sort((a, b) => b.nominal - a.nominal)[0].ket.slice(0, 60)) : ''}. Excluding capex, operating net is IDR ${M(opNet)}.`);
   if (rev) pts.push(`Collection rate ${collect}%: IDR ${M(x.piutang)} of this period's revenue is still unpaid${old60 ? `, IDR ${M(old60)} of it older than 60 days` : ''}.`);
   const rec = mix['Recurring (rental / agreement)'] || 0;
-  // Trip taxi (Guest Mobility): total, per bulan, rata-rata pendapatan per trip
-  const TR = d.trips || null, trMonths = TR ? Object.keys(TR.months).sort() : [];
-  const trips = trMonths.reduce((a, m) => a + TR.months[m], 0), prevTrips = TR ? TR.prev : 0;
-  const trRev = ym => inc.filter(r => r.trip > 0 && (!ym || r.tgl.slice(0, 7) === ym)).reduce((a, r) => a + r.nominal, 0);
-  const taxiRev = trRev();
-  if (trips) pts.push(`Total trips: ${n(trips)} (${chg(trips, prevTrips)} ${vs} vs ${esc(prevLbl)}: ${n(prevTrips)}), average ${n(Math.round(trips / Math.max(trMonths.length, 1)))} trips per month; average taxi revenue IDR ${n(Math.round(taxiRev / trips))} per trip.`);
-  if (rev && rec > 0) pts.push(`Recurring revenue (rental / agreement) is ${share(rec, rev)} of total revenue.`);   // tidak ditampilkan bila 0 (mis. Mechanic)
+  // Trip (Guest Mobility): taxi Nuanu dan taxi lokal KDAB, total, per bulan, rata-rata pendapatan per trip
+  const TR = d.trips || null, KD = (TR && TR.kdab) || { months: {}, prev: 0, prevMonths: {} };
+  const trMonths = TR ? [...new Set(Object.keys(TR.months).concat(Object.keys(KD.months)))].sort() : [];
+  const sumO = o => Object.values(o).reduce((a, v) => a + v, 0);
+  const tTaxi = TR ? sumO(TR.months) : 0, tKdab = sumO(KD.months), trips = tTaxi + tKdab;
+  const pTaxi = TR ? TR.prev : 0, pKdab = KD.prev || 0, prevTrips = pTaxi + pKdab;
+  const revBy = (f, ym) => inc.filter(r => r[f] > 0 && (!ym || r.tgl.slice(0, 7) === ym)).reduce((a, r) => a + r.nominal, 0);
+  const taxiRev = revBy('trip'), kdabRev = revBy('kdab');
+  if (trips) {
+    // KDAB baru ada sejak 2026: perbandingan total hanya adil bila KDAB juga ada di periode pembanding
+    const kdNew = tKdab && !pKdab;
+    pts.push(`Total trips: ${n(trips)}${tKdab ? ` (Nuanu Taxi ${n(tTaxi)} + KDAB ${n(tKdab)})` : ''}, average ${n(Math.round(trips / Math.max(trMonths.length, 1)))} trips per month${kdNew ? '' : `; ${chg(trips, prevTrips)} ${vs} vs ${esc(prevLbl)} (${n(prevTrips)})`}.`);
+    if (tTaxi) pts.push(`Nuanu Taxi: ${n(tTaxi)} trips (${chg(tTaxi, pTaxi)} ${vs} vs ${esc(prevLbl)}: ${n(pTaxi)}), average revenue IDR ${n(Math.round(taxiRev / tTaxi))} per trip.`);
+    if (tKdab) pts.push(`KDAB local taxi: ${n(tKdab)} trips${kdNew ? ` (no KDAB trips in ${esc(prevLbl)})` : ` (${chg(tKdab, pKdab)} ${vs})`}, average commission IDR ${n(Math.round(kdabRev / tKdab))} per trip.`);
+  }
   // tabel
   const kpi2 = (l, v, p) => `<td><div class="mr-l">${l}</div><div class="mr-v">IDR ${n(v)}</div><div class="mr-l" style="text-transform:none;margin-top:3px">${p} ${vs}</div></td>`;
   const row = (l, a, b, bold) => `<tr${bold ? ' style="font-weight:700"' : ''}><td>${l}</td><td class="n">${n(a)}</td><td class="n">${b === null ? '-' : n(b)}</td><td class="n">${b === null ? '-' : chg(a, b)}</td></tr>`;
@@ -3606,7 +3614,7 @@ function qrBody(o) {
   });
   const fix = h => h.replace(/<th class="">(Share|Prev|Change|Bills|Lines|Volume|Avg \/ unit|Prev avg)<\/th>/g, '<th class="n">$1</th>');
   return `
-    <table class="mr-k"><tr>${kpi2('Total revenue', rev, chg(rev, prevRev))}${kpi2('Cost', x.expense, chg(x.expense, px.expense))}${kpi2('Net (revenue − cost)', net, chg(net, prevNet))}<td><div class="mr-l">Margin · Collection</div><div class="mr-v">${rev ? Math.round(net / rev * 100) : 0}% · ${collect}%</div><div class="mr-l" style="text-transform:none;margin-top:3px">prev margin ${prevRev ? Math.round(prevNet / prevRev * 100) + '%' : '-'}</div></td>${trips ? `<td><div class="mr-l">Total trips</div><div class="mr-v">${n(trips)}</div><div class="mr-l" style="text-transform:none;margin-top:3px">${chg(trips, prevTrips)} ${vs}</div></td>` : ''}</tr></table>
+    <table class="mr-k"><tr>${kpi2('Total revenue', rev, chg(rev, prevRev))}${kpi2('Cost', x.expense, chg(x.expense, px.expense))}${kpi2('Net (revenue − cost)', net, chg(net, prevNet))}<td><div class="mr-l">Margin · Collection</div><div class="mr-v">${rev ? Math.round(net / rev * 100) : 0}% · ${collect}%</div><div class="mr-l" style="text-transform:none;margin-top:3px">prev margin ${prevRev ? Math.round(prevNet / prevRev * 100) + '%' : '-'}</div></td>${trips ? `<td><div class="mr-l">Total trips</div><div class="mr-v">${n(trips)}</div><div class="mr-l" style="text-transform:none;margin-top:3px">${tKdab ? `Taxi ${n(tTaxi)} · KDAB ${n(tKdab)}` : `${chg(trips, prevTrips)} ${vs}`}</div></td>` : ''}</tr></table>
     <h3>1. Executive summary</h3>
     <ul style="margin:0 0 8px 16px;padding:0;font-size:10.5px;line-height:1.55">${pts.map(t => `<li>${t}</li>`).join('')}</ul>
     <h3>Comparison with ${esc(prevLbl)}</h3>${fix(cmp)}
@@ -3627,11 +3635,12 @@ function qrBody(o) {
     <h3 style="font-size:11px">Top 10 expenses</h3>
     ${tbl(['Description', 'Date', 'Type', 'Amount'], top10)}
     <h3>4. Operations</h3>
-    ${trips ? `<h3 style="font-size:11px">Trips per month</h3>${fix(tbl(['Month', 'Trips', 'Prev', 'Taxi revenue', 'Avg / trip'], trMonths.map(m => {
-      const dt = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 - (isQ ? 3 : 12), 1), pm = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0'), pv = TR.prevMonths[pm] || 0, rv = trRev(m);
-      return `<tr><td>${esc(BULAN_EN[Number(m.slice(5, 7)) - 1])} ${m.slice(0, 4)}</td><td class="n">${n(TR.months[m])}</td><td class="n">${pv ? n(pv) : '-'}</td><td class="n">${n(rv)}</td><td class="n">${TR.months[m] ? n(Math.round(rv / TR.months[m])) : '-'}</td></tr>`;
-    }), `<tfoot><tr><td>Total</td><td class="n">${n(trips)}</td><td class="n">${n(prevTrips)}</td><td class="n">${n(taxiRev)}</td><td class="n">${n(Math.round(taxiRev / trips))}</td></tr></tfoot>`)).replace(/<th class="">(Trips|Prev|Taxi revenue|Avg \/ trip)<\/th>/g, '<th class="n">$1</th>')}
-    <div class="mr-note">Trips = taxi trips billed in the month (company bills, direct orders and monthly customer bills). Prev = same month in ${esc(prevLbl)}.</div>` : ''}
+    ${trips ? `<h3 style="font-size:11px">Trips per month</h3>${fix(tbl(['Month', 'Nuanu Taxi', 'KDAB', 'Total trips', 'Prev total', 'Taxi revenue', 'KDAB commission'], trMonths.map(m => {
+      const dt = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 - (isQ ? 3 : 12), 1), pm = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
+      const a = TR.months[m] || 0, k = KD.months[m] || 0, pv = (TR.prevMonths[pm] || 0) + (KD.prevMonths[pm] || 0);
+      return `<tr><td>${esc(BULAN_EN[Number(m.slice(5, 7)) - 1])} ${m.slice(0, 4)}</td><td class="n">${a ? n(a) : '-'}</td><td class="n">${k ? n(k) : '-'}</td><td class="n"><b>${n(a + k)}</b></td><td class="n">${pv ? n(pv) : '-'}</td><td class="n">${n(revBy('trip', m))}</td><td class="n">${n(revBy('kdab', m))}</td></tr>`;
+    }), `<tfoot><tr><td>Total</td><td class="n">${n(tTaxi)}</td><td class="n">${n(tKdab)}</td><td class="n">${n(trips)}</td><td class="n">${n(prevTrips)}</td><td class="n">${n(taxiRev)}</td><td class="n">${n(kdabRev)}</td></tr></tfoot>`)).replace(/<th class="">(Nuanu Taxi|KDAB|Total trips|Prev total|Taxi revenue|KDAB commission)<\/th>/g, '<th class="n">$1</th>')}
+    <div class="mr-note">Nuanu Taxi = taxi trips billed in the month (company bills, direct orders and monthly customer bills). KDAB = local taxi trips by Koperasi Kencana (KDAB); Nuanu receives a 15% commission. Prev total = same month in ${esc(prevLbl)}.</div>` : ''}
     ${fix(tbl(['Source', 'Unit', 'Volume', 'Prev', 'Change', 'Avg / unit', 'Prev avg'], opsRows))}
     <div class="mr-note">Volume = number of bookings, trips, work orders or bills recorded as revenue. Avg / unit = revenue ÷ volume (IDR).</div>
     <h3>Appendix A. Cost details, ${esc(per)}${d.expAllN > ex.length ? ` (first ${ex.length} of ${d.expAllN})` : ''}</h3>
@@ -8242,7 +8251,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '30 Des 2026 · total trip di laporan Guest Mobility';
+const APP_VER = '30 Des 2026 · total trip taxi & KDAB';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
