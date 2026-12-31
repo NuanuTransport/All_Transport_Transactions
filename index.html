@@ -1249,6 +1249,7 @@ body.viewer [data-edit]{display:none!important}
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button class="btn sec" style="margin:0" onclick="kwLoad(true)">Muat ulang</button>
           <label class="kw-capt" title="Tempel cap resmi Transport Department di cetakan"><input type="checkbox" id="kw-cap" onchange="kwCapSet(this.checked)"> Cap digital</label>
+          <button class="btn sec" style="margin:0" id="kw-psel" onclick="kwPrintSel()" disabled>Cetak terpilih</button>
           <button class="btn sec" style="margin:0" data-edit onclick="kwOpen(null, 'Lembur')">+ Kwitansi lembur staff</button>
           <button class="btn" style="margin:0" data-edit onclick="kwOpen()">+ Kwitansi penerimaan</button>
         </div>
@@ -1259,8 +1260,8 @@ body.viewer [data-edit]{display:none!important}
         <select id="kw-jen" onchange="kwRender()"><option value="">Semua jenis</option><option value="Penerimaan">Penerimaan</option><option value="Lembur">Lembur staff</option></select>
       </div>
       <div class="tablewrap"><table>
-        <thead><tr><th>No. kwitansi</th><th>Tanggal</th><th>Jenis</th><th>Dari / penerima</th><th>Untuk pembayaran</th><th class="num">Jumlah</th><th>Status</th><th></th></tr></thead>
-        <tbody id="kw-body"><tr><td colspan="8" class="muted">Belum dimuat</td></tr></tbody>
+        <thead><tr><th style="width:34px"><label class="fin-ckall" title="Pilih semua"><input type="checkbox" id="kw-all" onchange="kwSelAll(this.checked)"><span>Semua</span></label></th><th>No. kwitansi</th><th>Tanggal</th><th>Jenis</th><th>Dari / penerima</th><th>Untuk pembayaran</th><th class="num">Jumlah</th><th>Status</th><th></th></tr></thead>
+        <tbody id="kw-body"><tr><td colspan="9" class="muted">Belum dimuat</td></tr></tbody>
       </table></div>
     </div>
     </div>
@@ -4227,22 +4228,48 @@ const kwJam = j => String(Math.round(j * 100) / 100).replace('.', ',');
 async function kwLoad(force) {
   if ($('kw-cap')) $('kw-cap').checked = kwCapOn();
   if (KW_LOADED && !force) return kwRender();
-  $('kw-body').innerHTML = '<tr><td colspan="8" class="muted">Memuat...</td></tr>';
+  $('kw-body').innerHTML = '<tr><td colspan="9" class="muted">Memuat...</td></tr>';
   try { const d = await apiGet({ action: 'kwList' }); KW = d.rows || []; KW_LOADED = true; kwRender(); }
-  catch (e) { $('kw-body').innerHTML = `<tr><td colspan="8" class="muted">Gagal memuat: ${esc(e.message)}</td></tr>`; }
+  catch (e) { $('kw-body').innerHTML = `<tr><td colspan="9" class="muted">Gagal memuat: ${esc(e.message)}</td></tr>`; }
+}
+// Pilihan centang: beberapa kwitansi dicetak sekaligus jadi satu PDF (satu kwitansi per halaman)
+const KWS = new Set();
+let KW_VIS = [];
+function kwSel(id, on) { if (on) KWS.add(id); else KWS.delete(id); kwSelUI(); }
+function kwSelAll(on) { KW_VIS.forEach(id => on ? KWS.add(id) : KWS.delete(id)); document.querySelectorAll('.kw-cb').forEach(c => c.checked = on); kwSelUI(); }
+function kwSelUI() {
+  [...KWS].forEach(id => { const k = KW.find(x => x.Kw_ID === id); if (!k || k.Status === 'Batal') KWS.delete(id); });
+  const n = KWS.size, b = $('kw-psel');
+  if (b) { b.disabled = !n; b.textContent = n ? `Cetak terpilih (${n})` : 'Cetak terpilih'; }
+  const a = $('kw-all'); if (a) { const sel = KW_VIS.filter(id => KWS.has(id)).length; a.checked = !!KW_VIS.length && sel === KW_VIS.length; a.indeterminate = sel > 0 && sel < KW_VIS.length; }
+}
+function kwPrintSel() {
+  const list = KW.filter(k => KWS.has(k.Kw_ID) && k.Status !== 'Batal').sort((a, b) => String(a.No).localeCompare(String(b.No)));
+  if (!list.length) return toast('Centang kwitansi yang mau dicetak dulu');
+  if (list.length === 1) return kwPrint(list[0].Kw_ID);
+  JC_BATCH = [];
+  let docs;
+  try { list.forEach(k => kwPrint(k.Kw_ID)); docs = JC_BATCH; } finally { JC_BATCH = null; }
+  if (!docs || !docs.length) return toast('Tidak ada kwitansi yang bisa dicetak');
+  $('print-area').innerHTML = docs.map((x, i) => `<div class="jcb-doc"${i < docs.length - 1 ? ' style="break-after:page;page-break-after:always"' : ''}>${x.html}</div>`).join('');
+  // kertas: A4 bila ada kwitansi lembur dengan rincian panjang, selain itu A5 landscape
+  setPageSize(docs.some(x => /A4/.test(x.size)) ? 'A4 portrait' : 'A5 landscape');
+  printAs(`Kwitansi - ${docs.length} documents - ${fmtTgl(today())}`);
 }
 function kwRender() {
   const q = ($('kw-cari').value || '').trim().toLowerCase(), per = $('kw-per').value, jen = $('kw-jen').value;
   const list = KW.filter(k => (!per || k.Tanggal.slice(0, 7) === per) && (!jen || (k.Jenis || 'Penerimaan') === jen)
     && (!q || (k.No + ' ' + k.Dari + ' ' + k.Penerima + ' ' + k.Untuk).toLowerCase().indexOf(q) >= 0));
+  KW_VIS = list.filter(k => k.Status !== 'Batal').map(k => k.Kw_ID);
   $('kw-body').innerHTML = list.map(k => {
     const lb = k.Jenis === 'Lembur';
     const who = lb ? `<b>${esc(k.Penerima)}</b><div class="al-sub">${esc(k.Jabatan || '')}</div>` : `${esc(k.Dari)}${k.Penerima ? `<div class="al-sub">Diterima: ${esc(k.Penerima)}</div>` : ''}`;
-    return `<tr class="${k.Status === 'Batal' ? 'muted' : ''}"><td class="nw"><b>${esc(k.No)}</b></td><td class="nw">${esc(fmtTgl(k.Tanggal))}</td>
+    return `<tr class="${k.Status === 'Batal' ? 'muted' : ''}"><td>${k.Status === 'Batal' ? '' : `<input type="checkbox" class="kw-cb" style="width:auto;margin:0" ${KWS.has(k.Kw_ID) ? 'checked' : ''} onchange="kwSel('${esc(k.Kw_ID)}', this.checked)">`}</td><td class="nw"><b>${esc(k.No)}</b></td><td class="nw">${esc(fmtTgl(k.Tanggal))}</td>
       <td><span class="kd-st ${lb ? 's2' : 's3'}">${kwJenisLbl(k.Jenis)}</span></td><td>${who}</td>
       <td class="al-sub" style="max-width:320px">${esc(k.Untuk)}</td><td class="num">${rp(k.Nominal)}</td><td>${k.Status === 'Batal' ? '<span class="kd-st s0">Batal</span>' : '<span class="kd-st s3">Terbit</span>'}<div class="al-sub">${esc(k.Metode)}</div></td>
       <td class="nw">${k.Status === 'Batal' ? '' : `<button class="btn sm" onclick="kwPrint('${esc(k.Kw_ID)}')">Cetak</button><button class="btn sec sm" data-edit onclick="kwOpen('${esc(k.Kw_ID)}')">Edit</button><button class="btn sec sm" data-edit onclick="kwCancel('${esc(k.Kw_ID)}')">Batalkan</button>`}</td></tr>`;
-  }).join('') || '<tr><td colspan="8" class="muted">Belum ada kwitansi.</td></tr>';
+  }).join('') || '<tr><td colspan="9" class="muted">Belum ada kwitansi.</td></tr>';
+  kwSelUI();
 }
 function kwIncOptions(sel) {
   const list = (INCOME || []).filter(r => Number(r.Nominal) > 0).slice().sort((a, b) => String(b.Tanggal).localeCompare(String(a.Tanggal))).slice(0, 300);
@@ -8326,7 +8353,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '31 Des 2026 · loading lebih cepat (cache server)';
+const APP_VER = '31 Des 2026 · cetak kwitansi terpilih';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
