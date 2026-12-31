@@ -4582,6 +4582,8 @@ async function init() {
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeSend(); closeExport(); closePay(); closeSO(); closeAlloc(); } });
   $('us-peran').addEventListener('change', roleInfo);
+  // Data master diminta bersamaan dengan cek login (tidak menunggu bergantian) supaya halaman pertama lebih cepat tampil
+  const masterP = TOKEN ? apiGet({ action: 'master' }).catch(() => null) : null;
   // Cek login dulu. Selama belum ada akun, aplikasi terbuka seperti biasa.
   try {
     const a = await apiGet({ action: 'authStatus' });
@@ -4597,7 +4599,7 @@ async function init() {
   }
   applyUser();
   try {
-    MASTER = await apiGet({ action: 'master' });
+    MASTER = (masterP && await masterP) || await apiGet({ action: 'master' });
     setSewa((MASTER && MASTER.sewa) || []);
     fillSelect($('f-grup'), MASTER.grup || [], 'Semua grup');
     // Nota dipisah per grup berdasarkan DIVISI pemakaian (mis. Guest Mobility dari CA Internal masuk ke External)
@@ -8324,7 +8326,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '31 Des 2026 · biaya perbaikan cooty';
+const APP_VER = '31 Des 2026 · loading lebih cepat (cache server)';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
