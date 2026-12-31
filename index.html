@@ -14,6 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f4f5f7;--card:#fff;--text:#1f2933;--muted:#6b7280;--line:#e5e7eb;--pri:#1d4ed8;--ok:#15803d;--warn:#d97706;--bad:#b91c1c}
 *{box-sizing:border-box}
@@ -713,6 +714,7 @@ body.viewer [data-edit]{display:none!important}
 .al-typebox label{display:flex;gap:8px;align-items:center;font-weight:400;margin:0;padding:4px 0;font-size:13px;cursor:pointer}.al-typebox label input{width:auto;margin:0}.al-typebox label .n{margin-left:auto;color:#6b7280;font-size:12px}
 .al-typeact{font-size:12px;margin-bottom:4px;padding-bottom:6px;border-bottom:1px solid var(--line,#e5e7eb)}
 
+.gn-sign{box-sizing:border-box;width:280mm;height:192mm;border:3.2mm solid #000;border-radius:8mm;padding:12mm 16mm 10mm;display:flex;flex-direction:column;align-items:center;background:#fff;color:#000;overflow:hidden}.gn-sign .gn-logo{height:31mm;display:flex;align-items:center;justify-content:center}.gn-sign .gn-logo svg{height:31mm;width:auto;margin:0;fill:#1f5046}.gn-sign .gn-hr{width:100%;height:1.1mm;background:#000;margin:6mm 0 4mm;flex:0 0 auto}.gn-sign .gn-name{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-family:'Archivo','Arial Black',Arial,sans-serif;font-weight:800;line-height:1.08;overflow:hidden;word-break:keep-all;overflow-wrap:normal;letter-spacing:.3mm}.gn-sign .gn-note{font-family:'Archivo','Arial Black',Arial,sans-serif;font-weight:800;font-size:11mm;color:#1e5246;margin-top:3mm;text-align:center}.gn-wrap{width:calc(280mm * .3);height:calc(192mm * .3);overflow:hidden;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.15)}.gn-wrap .gn-sign{transform:scale(.3);transform-origin:0 0}#gn-meas{position:fixed;left:-10000px;top:0;visibility:hidden}#print-area .gn-sign{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .dv-tabs{margin-bottom:12px}#print-area .kw-doc{font-size:11.5px;color:#111;border:1.5px solid #1e5246;border-radius:8px;padding:14px 18px;position:relative}#print-area .kw-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1.5px solid #1e5246;padding-bottom:8px}#print-area .kw-co{text-align:right;font-size:9.5px;color:#444;line-height:1.4}#print-area .kw-h{display:flex;align-items:baseline;gap:10px;margin:10px 0 6px}#print-area .kw-t{font-size:20px;font-weight:800;letter-spacing:2px;color:#1e5246}#print-area .kw-te{font-size:10px;letter-spacing:2px;color:#666}#print-area .kw-no{margin-left:auto;font-weight:700}#print-area .kw-t2{width:100%;border-collapse:collapse}#print-area .kw-t2 td{padding:5px 4px;vertical-align:top;border-bottom:1px dotted #bbb}#print-area .kw-l{width:150px;font-weight:600}#print-area .kw-l i{display:block;font-weight:400;font-size:9px;color:#777}#print-area .kw-c{width:10px}#print-area .kw-w{background:#f3f7f5}#print-area .kw-s{font-size:9.5px;color:#555;font-style:italic;margin-top:2px}#print-area .kw-bot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:12px}#print-area .kw-amt{border:2px solid #1e5246;border-radius:6px;padding:6px 14px;background:#f3f7f5}#print-area .kw-amt span{display:block;font-size:9px;color:#555}#print-area .kw-amt b{font-size:17px;color:#1e5246}#print-area .kw-signs{display:flex;gap:18px}#print-area .kw-sign{position:relative}#print-area .kw-cap{position:absolute;width:30mm;height:30mm;left:50%;top:50%;margin:-13mm 0 0 -25mm;transform:rotate(-10deg);opacity:.85;mix-blend-mode:multiply;pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}.kw-capt{display:inline-flex;align-items:center;gap:5px;margin:0;font-weight:500;font-size:13px;white-space:nowrap}.kw-capt input{width:auto;margin:0}#print-area .kw-sign{text-align:center;min-width:170px;font-size:10px}#print-area .kw-line{display:block;border-bottom:1px solid #333;width:160px;margin:0 auto 2px;height:14px}#print-area .kw-date{font-size:10.5px;margin-top:8px}#print-area .kw-det{width:100%;border-collapse:collapse;margin-top:8px;font-size:9.5px}#print-area .kw-det th{background:#1e5246;color:#fff;padding:3px 5px;text-align:left;font-weight:600}#print-area .kw-det td{padding:3px 5px;border-bottom:1px solid #ddd}#print-area .kw-det .num{text-align:right}#print-area .kw-dt td{font-weight:700;background:#f3f7f5}
 .kw-lt input{margin:0;padding:6px 7px;min-width:0}.kw-lt input[type=date]{width:138px}.kw-lt input[type=time]{width:108px}.kw-lt .kl-ket{width:150px}.kw-lt .kl-nom{width:105px!important}.kw-lt td{padding:4px 3px}#print-area .kw-se{color:#555;margin-top:2px}#print-area .kw-ttd{height:42px;display:flex;justify-content:center;margin:3px 0}#print-area .kw-ttd svg{height:42px;width:auto}#print-area .kw-foot{margin-top:10px;font-size:8.5px;color:#777;border-top:1px solid #ddd;padding-top:5px}
 .fin-ckall{display:inline-flex;align-items:center;gap:4px;margin:0;font-weight:600;font-size:11px;cursor:pointer;white-space:nowrap}.fin-ckall input{width:auto;margin:0}.fin-st{cursor:pointer;transition:border-color .15s,box-shadow .15s}.fin-st:hover{border-color:#1e5246}.fin-st.on{border-color:#1e5246;box-shadow:0 0 0 2px rgba(30,82,70,.18)}.fin-row{cursor:pointer}.fin-row:hover td{background:#f3f7f5}.fd-sec{margin-top:14px}.fd-h{font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#1e5246;margin-bottom:6px}
@@ -1002,6 +1004,7 @@ body.viewer [data-edit]{display:none!important}
       <button data-s="fin" onclick="setSub('income','fin')">Cek Finance</button>
       <button data-s="kw" onclick="setSub('income','kw')">Kwitansi</button>
       <button data-s="tdept" onclick="setSub('income','tdept')">Ketentuan Taxi<span class="badge hidden" id="td-badge"></span></button>
+      <button data-s="gname" onclick="setSub('income','gname')">Papan Nama Tamu</button>
     </div>
 
     <div class="sub" data-g="income" data-s="daftar">
@@ -1263,6 +1266,23 @@ body.viewer [data-edit]{display:none!important}
         <thead><tr><th style="width:34px"><label class="fin-ckall" title="Pilih semua"><input type="checkbox" id="kw-all" onchange="kwSelAll(this.checked)"><span>Semua</span></label></th><th>No. kwitansi</th><th>Tanggal</th><th>Jenis</th><th>Dari / penerima</th><th>Untuk pembayaran</th><th class="num">Jumlah</th><th>Status</th><th></th></tr></thead>
         <tbody id="kw-body"><tr><td colspan="9" class="muted">Belum dimuat</td></tr></tbody>
       </table></div>
+    </div>
+    </div>
+
+    <div class="sub hidden" data-g="income" data-s="gname">
+    <div class="card">
+      <div class="card-head" style="flex-wrap:wrap;gap:8px">
+        <div><h2>Papan Nama Tamu · Airport Pick Up</h2><div class="muted">Guest Mobility: papan nama untuk penjemputan tamu di bandara. Satu baris = satu papan (satu halaman A4 landscape). Tambahkan keterangan kecil setelah tanda | bila perlu, mis. <i>GABELICH &amp; OLIVER | Flight QZ 512</i>.</div></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" style="margin:0" onclick="gnPrint()">Cetak / PDF</button></div>
+      </div>
+      <div class="grid2" style="display:grid;grid-template-columns:minmax(240px,1fr) 2fr;gap:14px;align-items:start">
+        <div>
+          <label>Nama tamu (satu papan per baris)</label>
+          <textarea id="gn-names" rows="8" placeholder="GABELICH &amp; OLIVER&#10;MR. JOHN SMITH | Flight GA 404" oninput="gnPreview()"></textarea>
+          <label class="kw-capt" style="margin-top:8px"><input type="checkbox" id="gn-up" checked onchange="gnPreview()"> Huruf kapital semua</label>
+        </div>
+        <div><label>Pratinjau</label><div id="gn-prev" style="display:flex;flex-wrap:wrap;gap:10px"></div></div>
+      </div>
     </div>
     </div>
 
@@ -4256,6 +4276,46 @@ function kwPrintSel() {
   setPageSize(docs.some(x => /A4/.test(x.size)) ? 'A4 portrait' : 'A5 landscape');
   printAs(`Kwitansi - ${docs.length} documents - ${fmtTgl(today())}`);
 }
+// ---------- Papan nama tamu (Guest Mobility · airport pick up) ----------
+function gnList() {
+  const up = $('gn-up') ? $('gn-up').checked : true;
+  return String(($('gn-names') || {}).value || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const i = l.indexOf('|'); let name = (i >= 0 ? l.slice(0, i) : l).trim(), note = i >= 0 ? l.slice(i + 1).trim() : '';
+    if (up) { name = name.toUpperCase(); note = note.toUpperCase(); }
+    return { name, note };
+  }).filter(x => x.name);
+}
+function gnSignHtml(x, fs) {
+  return `<div class="gn-sign"><div class="gn-logo">${LOGO_SVG}</div><div class="gn-hr"></div><div class="gn-name" style="font-size:${fs || 40}mm"><div>${esc(x.name).replace(/ &amp; /g, '\u00a0&amp; ')}</div></div>${x.note ? `<div class="gn-note">${esc(x.note)}</div>` : ''}</div>`;
+}
+// ukuran huruf dicari otomatis: sebesar mungkin tanpa memotong kata atau keluar kotak
+function gnFit(x) {
+  let m = $('gn-meas');
+  if (!m) { m = document.createElement('div'); m.id = 'gn-meas'; document.body.appendChild(m); }
+  m.innerHTML = gnSignHtml(x, 60);
+  const box = m.querySelector('.gn-name'), inner = box.firstElementChild;
+  let fs = 60;
+  while (fs > 8) {
+    box.style.fontSize = fs + 'mm';
+    if (inner.scrollWidth <= box.clientWidth + 1 && inner.offsetHeight <= box.clientHeight + 1) break;
+    fs -= 1;
+  }
+  return fs;
+}
+async function gnPreview() {
+  const el = $('gn-prev'); if (!el) return;
+  try { await document.fonts.ready; } catch (e) {}
+  const L = gnList();
+  el.innerHTML = L.length ? L.map(x => `<div class="gn-wrap">${gnSignHtml(x, gnFit(x))}</div>`).join('') : '<div class="muted">Tulis nama tamu di kolom kiri.</div>';
+}
+async function gnPrint() {
+  const L = gnList();
+  if (!L.length) return toast('Tulis nama tamu dulu');
+  try { await document.fonts.load("800 40px Archivo"); await document.fonts.ready; } catch (e) {}
+  $('print-area').innerHTML = L.map((x, i) => `<div${i < L.length - 1 ? ' style="break-after:page;page-break-after:always"' : ''}>${gnSignHtml(x, gnFit(x))}</div>`).join('');
+  $('page-size').textContent = '@media print{@page{size:A4 landscape;margin:8mm}}';
+  printAs(L.length === 1 ? 'Guest Name - ' + L[0].name : `Guest Name - ${L.length} signs - ${fmtTgl(today())}`);
+}
 function kwRender() {
   const q = ($('kw-cari').value || '').trim().toLowerCase(), per = $('kw-per').value, jen = $('kw-jen').value;
   const list = KW.filter(k => (!per || k.Tanggal.slice(0, 7) === per) && (!jen || (k.Jenis || 'Penerimaan') === jen)
@@ -4483,6 +4543,7 @@ function setSub(group, name) {
   if (group === 'income' && name === 'rental') renderRentChart();
   if (group === 'income' && name === 'fin' && !FIN) finLoad();
   if (group === 'income' && name === 'kw') kwLoad();
+  if (group === 'income' && name === 'gname') gnPreview();
   if (group === 'income' && name === 'tdept' && !TD) tdLoad();
   if (group === 'pr' && name === 'kat') pcInit();
   if (group === 'agr' && name === 'invoice') showInvTab();
@@ -8353,7 +8414,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '31 Des 2026 · cetak kwitansi terpilih';
+const APP_VER = '31 Des 2026 · papan nama tamu airport';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
