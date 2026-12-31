@@ -3571,6 +3571,22 @@ function qrBody(o) {
   if (capex) pts.push(`Asset purchases (capex) IDR ${M(capex)} in ${capexRows.length} item(s)${capexRows[0] ? ', largest: ' + esc(capexRows.slice().sort((a, b) => b.nominal - a.nominal)[0].ket.slice(0, 60)) : ''}. Excluding capex, operating net is IDR ${M(opNet)}.`);
   if (rev) pts.push(`Collection rate ${collect}%: IDR ${M(x.piutang)} of this period's revenue is still unpaid${old60 ? `, IDR ${M(old60)} of it older than 60 days` : ''}.`);
   const rec = mix['Recurring (rental / agreement)'] || 0;
+  // Last Mile: delivery, ketepatan waktu (SLA) dan paket ekspedisi
+  const LM = d.lastMile && !d.lastMile.error ? d.lastMile : null;
+  const lmMonths = LM ? [...new Set(Object.keys(LM.months).concat(Object.keys(LM.exp)))].sort() : [];
+  const lmSum = (o, f) => Object.values(o || {}).reduce((a, v) => a + (f ? v[f] : v), 0);
+  const dlv = LM ? lmSum(LM.months, 'd') : 0, dOn = LM ? lmSum(LM.months, 'on') : 0, dRej = LM ? lmSum(LM.months, 'rej') : 0;
+  const pDlv = LM ? lmSum(LM.prevMonths, 'd') : 0, pOn = LM ? lmSum(LM.prevMonths, 'on') : 0;
+  const expN = LM ? lmSum(LM.exp) : 0, pExp = LM ? lmSum(LM.prevExp) : 0;
+  const lmFair = LM && Object.keys(LM.prevMonths).length >= Object.keys(LM.months).length;
+  const pctS = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '-';
+  if (dlv || expN) {
+    pts.push(`Deliveries: ${n(dlv)}${lmFair && pDlv ? ` (${chg(dlv, pDlv)} ${vs} vs ${esc(prevLbl)}: ${n(pDlv)})` : ''}, average ${n(Math.round(dlv / Math.max(Object.keys(LM.months).length, 1)))} per month; on-time ${pctS(dOn, dlv)}${pDlv ? ` (${esc(prevLbl)}: ${pctS(pOn, pDlv)})` : ''}${dRej ? `; ${n(dRej)} rejected` : ''}.`);
+    if (expN) pts.push(`Expedition parcels received: ${n(expN)}${pExp && lmFair ? ` (${chg(expN, pExp)} ${vs})` : ''}.`);
+    const tv = Object.entries(LM.vendors).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    if (tv.length) pts.push(`Top platforms: ${tv.map(([k, v]) => `${esc(k)} ${n(v)} (${share(v, dlv)})`).join(', ')}.`);
+    if (x.expense && dlv) pts.push(`Cost per delivery: IDR ${n(Math.round(x.expense / (dlv + expN)))} (cost ÷ deliveries + expedition parcels).`);
+  }
   // Booking (Shuttle Bus & Buggy): work order per bulan dan per jenis kendaraan
   const BK = d.bookings || null, bkMonths = BK ? Object.keys(BK.months).sort() : [];
   const books = BK ? Object.values(BK.months).reduce((a, v) => a + v, 0) : 0, prevBooks = BK ? BK.prev : 0;
@@ -3623,7 +3639,7 @@ function qrBody(o) {
   });
   const fix = h => h.replace(/<th class="">(Share|Prev|Change|Bills|Lines|Volume|Avg \/ unit|Prev avg)<\/th>/g, '<th class="n">$1</th>');
   return `
-    <table class="mr-k"><tr>${kpi2('Total revenue', rev, chg(rev, prevRev))}${kpi2('Cost', x.expense, chg(x.expense, px.expense))}${kpi2('Net (revenue − cost)', net, chg(net, prevNet))}<td><div class="mr-l">Margin · Collection</div><div class="mr-v">${rev ? Math.round(net / rev * 100) : 0}% · ${collect}%</div><div class="mr-l" style="text-transform:none;margin-top:3px">prev margin ${prevRev ? Math.round(prevNet / prevRev * 100) + '%' : '-'}</div></td>${books ? `<td><div class="mr-l">Total bookings</div><div class="mr-v">${n(books)}</div><div class="mr-l" style="text-transform:none;margin-top:3px">${bkFair && prevBooks ? `${chg(books, prevBooks)} ${vs}` : `avg ${n(Math.round(books / Math.max(bkMonths.length, 1)))} / month`}</div></td>` : ''}${trips ? `<td><div class="mr-l">Total trips</div><div class="mr-v">${n(trips)}</div><div class="mr-l" style="text-transform:none;margin-top:3px">${tKdab ? `Taxi ${n(tTaxi)} · KDAB ${n(tKdab)}` : `${chg(trips, prevTrips)} ${vs}`}</div></td>` : ''}</tr></table>
+    <table class="mr-k"><tr>${kpi2('Total revenue', rev, chg(rev, prevRev))}${kpi2('Cost', x.expense, chg(x.expense, px.expense))}${kpi2('Net (revenue − cost)', net, chg(net, prevNet))}<td><div class="mr-l">Margin · Collection</div><div class="mr-v">${rev ? Math.round(net / rev * 100) : 0}% · ${collect}%</div><div class="mr-l" style="text-transform:none;margin-top:3px">prev margin ${prevRev ? Math.round(prevNet / prevRev * 100) + '%' : '-'}</div></td>${dlv ? `<td><div class="mr-l">Deliveries</div><div class="mr-v">${n(dlv)}</div><div class="mr-l" style="text-transform:none;margin-top:3px">on-time ${pctS(dOn, dlv)}${expN ? ` · expedition ${n(expN)}` : ''}</div></td>` : ''}${books ? `<td><div class="mr-l">Total bookings</div><div class="mr-v">${n(books)}</div><div class="mr-l" style="text-transform:none;margin-top:3px">${bkFair && prevBooks ? `${chg(books, prevBooks)} ${vs}` : `avg ${n(Math.round(books / Math.max(bkMonths.length, 1)))} / month`}</div></td>` : ''}${trips ? `<td><div class="mr-l">Total trips</div><div class="mr-v">${n(trips)}</div><div class="mr-l" style="text-transform:none;margin-top:3px">${tKdab ? `Taxi ${n(tTaxi)} · KDAB ${n(tKdab)}` : `${chg(trips, prevTrips)} ${vs}`}</div></td>` : ''}</tr></table>
     <h3>1. Executive summary</h3>
     <ul style="margin:0 0 8px 16px;padding:0;font-size:10.5px;line-height:1.55">${pts.map(t => `<li>${t}</li>`).join('')}</ul>
     <h3>Comparison with ${esc(prevLbl)}</h3>${fix(cmp)}
@@ -3644,6 +3660,15 @@ function qrBody(o) {
     <h3 style="font-size:11px">Top 10 expenses</h3>
     ${tbl(['Description', 'Date', 'Type', 'Amount'], top10)}
     <h3>4. Operations</h3>
+    ${dlv || expN ? `<h3 style="font-size:11px">Deliveries per month</h3>${fix(tbl(['Month', 'Delivered', 'On time', 'Late', 'On-time %', 'Rejected', 'Expedition', 'Prev delivered'], lmMonths.map(m => {
+      const o = LM.months[m] || { d: 0, on: 0, late: 0, rej: 0 };
+      const dt = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 - (isQ ? 3 : 12), 1), pm = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
+      const pv = (LM.prevMonths[pm] || {}).d || 0;
+      return `<tr><td>${esc(BULAN_EN[Number(m.slice(5, 7)) - 1])} ${m.slice(0, 4)}</td><td class="n"><b>${n(o.d)}</b></td><td class="n">${n(o.on)}</td><td class="n">${n(o.late)}</td><td class="n">${pctS(o.on, o.d)}</td><td class="n">${o.rej ? n(o.rej) : '-'}</td><td class="n">${LM.exp[m] ? n(LM.exp[m]) : '-'}</td><td class="n">${pv ? n(pv) : '-'}</td></tr>`;
+    }), `<tfoot><tr><td>Total</td><td class="n">${n(dlv)}</td><td class="n">${n(dOn)}</td><td class="n">${n(lmSum(LM.months, 'late'))}</td><td class="n">${pctS(dOn, dlv)}</td><td class="n">${dRej ? n(dRej) : '-'}</td><td class="n">${n(expN)}</td><td class="n">${pDlv ? n(pDlv) : '-'}</td></tr></tfoot>`)).replace(/<th class="">(Delivered|On time|Late|On-time %|Rejected|Expedition|Prev delivered)<\/th>/g, '<th class="n">$1</th>')}
+    <table class="mr-2"><tr><td><h3 style="font-size:11px">Deliveries by platform</h3>${fix(tbl(['Platform', 'Deliveries', 'Share'], Object.entries(LM.vendors).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${n(v)}</td><td class="n">${share(v, dlv)}</td></tr>`))).replace('<th class="">Deliveries</th>', '<th class="n">Deliveries</th>')}</td>
+      <td><h3 style="font-size:11px">Deliveries by rider</h3>${fix(tbl(['Rider', 'Deliveries', 'Share'], Object.entries(LM.drivers).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${n(v)}</td><td class="n">${share(v, dlv)}</td></tr>`))).replace('<th class="">Deliveries</th>', '<th class="n">Deliveries</th>')}</td></tr></table>
+    <div class="mr-note">Source: Nuanu Last Mile Operation (Delivery and Expedition tabs). On time / Late follows the SLA check recorded per delivery. Expedition = parcels received for residents and staff (not counted in SLA).</div>` : d.lastMile && d.lastMile.error ? `<div class="mr-note">Last Mile delivery data could not be read: ${esc(d.lastMile.error)}</div>` : ''}
     ${books ? `<table class="mr-2"><tr><td style="width:62%"><h3 style="font-size:11px">Bookings per month</h3>${fix(tbl(['Month', 'Bookings', 'Prev', 'WO revenue', 'Avg / booking'], bkMonths.map(m => {
       const dt = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 - (isQ ? 3 : 12), 1), pm = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
       const c = BK.months[m], pv = BK.prevMonths[pm] || 0, rv = bkRev(m);
@@ -8267,7 +8292,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '30 Des 2026 · total booking Shuttle Bus';
+const APP_VER = '31 Des 2026 · data delivery di laporan Last Mile';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
