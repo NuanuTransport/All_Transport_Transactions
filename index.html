@@ -3571,6 +3571,18 @@ function qrBody(o) {
   if (capex) pts.push(`Asset purchases (capex) IDR ${M(capex)} in ${capexRows.length} item(s)${capexRows[0] ? ', largest: ' + esc(capexRows.slice().sort((a, b) => b.nominal - a.nominal)[0].ket.slice(0, 60)) : ''}. Excluding capex, operating net is IDR ${M(opNet)}.`);
   if (rev) pts.push(`Collection rate ${collect}%: IDR ${M(x.piutang)} of this period's revenue is still unpaid${old60 ? `, IDR ${M(old60)} of it older than 60 days` : ''}.`);
   const rec = mix['Recurring (rental / agreement)'] || 0;
+  // Mechanic: jenis kendaraan diservis, armada Transport vs departemen lain, sparepart terpakai (Mechanic Apps)
+  const MC = d.mech && !d.mech.error ? d.mech : null;
+  const mcTypes = MC ? Object.entries(MC.types).sort((a, b) => (b[1].cost - a[1].cost) || ((b[1].jobs + b[1].mnt) - (a[1].jobs + a[1].mnt))) : [];
+  const mcJobs = MC ? MC.own.t.jobs + MC.own.o.jobs : 0, mcMnt = MC ? MC.own.t.mnt + MC.own.o.mnt : 0;
+  const mcCost = MC ? MC.own.t.cost + MC.own.o.cost : 0, mcQty = MC ? MC.own.t.qty + MC.own.o.qty : 0;
+  const mcMonths = MC ? Object.keys(MC.months).sort() : [];
+  if (mcJobs + mcMnt) {
+    const top = mcTypes[0];
+    pts.push(`Mechanic work: ${n(mcJobs)} repairs and ${n(mcMnt)} scheduled maintenances; Transport own fleet ${n(MC.own.t.jobs + MC.own.t.mnt)} jobs on ${n(MC.own.t.nveh)} vehicles, other departments ${n(MC.own.o.jobs + MC.own.o.mnt)} jobs on ${n(MC.own.o.nveh)} vehicles.`);
+    pts.push(`Spare parts used: ${n(mcQty)} pcs worth IDR ${n(mcCost)} (Transport fleet IDR ${n(MC.own.t.cost)}, other departments IDR ${n(MC.own.o.cost)})${top ? `; highest spend on ${esc(top[0])} (${share(top[1].cost, mcCost)})` : ''}.`);
+    if (MC.fee) pts.push(`Mechanic service fees charged to other departments: IDR ${n(MC.fee)}.`);
+  }
   // Last Mile: delivery, ketepatan waktu (SLA) dan paket ekspedisi
   const LM = d.lastMile && !d.lastMile.error ? d.lastMile : null;
   const lmMonths = LM ? [...new Set(Object.keys(LM.months).concat(Object.keys(LM.exp)))].sort() : [];
@@ -3639,7 +3651,7 @@ function qrBody(o) {
   });
   const fix = h => h.replace(/<th class="">(Share|Prev|Change|Bills|Lines|Volume|Avg \/ unit|Prev avg)<\/th>/g, '<th class="n">$1</th>');
   return `
-    <table class="mr-k"><tr>${kpi2('Total revenue', rev, chg(rev, prevRev))}${kpi2('Cost', x.expense, chg(x.expense, px.expense))}${kpi2('Net (revenue − cost)', net, chg(net, prevNet))}<td><div class="mr-l">Margin · Collection</div><div class="mr-v">${rev ? Math.round(net / rev * 100) : 0}% · ${collect}%</div><div class="mr-l" style="text-transform:none;margin-top:3px">prev margin ${prevRev ? Math.round(prevNet / prevRev * 100) + '%' : '-'}</div></td>${dlv ? `<td><div class="mr-l">Deliveries</div><div class="mr-v">${n(dlv)}</div><div class="mr-l" style="text-transform:none;margin-top:3px">on-time ${pctS(dOn, dlv)}${expN ? ` · expedition ${n(expN)}` : ''}</div></td>` : ''}${books ? `<td><div class="mr-l">Total bookings</div><div class="mr-v">${n(books)}</div><div class="mr-l" style="text-transform:none;margin-top:3px">${bkFair && prevBooks ? `${chg(books, prevBooks)} ${vs}` : `avg ${n(Math.round(books / Math.max(bkMonths.length, 1)))} / month`}</div></td>` : ''}${trips ? `<td><div class="mr-l">Total trips</div><div class="mr-v">${n(trips)}</div><div class="mr-l" style="text-transform:none;margin-top:3px">${tKdab ? `Taxi ${n(tTaxi)} · KDAB ${n(tKdab)}` : `${chg(trips, prevTrips)} ${vs}`}</div></td>` : ''}</tr></table>
+    <table class="mr-k"><tr>${kpi2('Total revenue', rev, chg(rev, prevRev))}${kpi2('Cost', x.expense, chg(x.expense, px.expense))}${kpi2('Net (revenue − cost)', net, chg(net, prevNet))}<td><div class="mr-l">Margin · Collection</div><div class="mr-v">${rev ? Math.round(net / rev * 100) : 0}% · ${collect}%</div><div class="mr-l" style="text-transform:none;margin-top:3px">prev margin ${prevRev ? Math.round(prevNet / prevRev * 100) + '%' : '-'}</div></td>${mcJobs + mcMnt ? `<td><div class="mr-l">Mechanic jobs</div><div class="mr-v">${n(mcJobs + mcMnt)}</div><div class="mr-l" style="text-transform:none;margin-top:3px">${n(MC.own.t.nveh + MC.own.o.nveh)} vehicles · parts ${n(Math.round(mcCost / 1e6))}M</div></td>` : ''}${dlv ? `<td><div class="mr-l">Deliveries</div><div class="mr-v">${n(dlv)}</div><div class="mr-l" style="text-transform:none;margin-top:3px">on-time ${pctS(dOn, dlv)}${expN ? ` · expedition ${n(expN)}` : ''}</div></td>` : ''}${books ? `<td><div class="mr-l">Total bookings</div><div class="mr-v">${n(books)}</div><div class="mr-l" style="text-transform:none;margin-top:3px">${bkFair && prevBooks ? `${chg(books, prevBooks)} ${vs}` : `avg ${n(Math.round(books / Math.max(bkMonths.length, 1)))} / month`}</div></td>` : ''}${trips ? `<td><div class="mr-l">Total trips</div><div class="mr-v">${n(trips)}</div><div class="mr-l" style="text-transform:none;margin-top:3px">${tKdab ? `Taxi ${n(tTaxi)} · KDAB ${n(tKdab)}` : `${chg(trips, prevTrips)} ${vs}`}</div></td>` : ''}</tr></table>
     <h3>1. Executive summary</h3>
     <ul style="margin:0 0 8px 16px;padding:0;font-size:10.5px;line-height:1.55">${pts.map(t => `<li>${t}</li>`).join('')}</ul>
     <h3>Comparison with ${esc(prevLbl)}</h3>${fix(cmp)}
@@ -3660,6 +3672,14 @@ function qrBody(o) {
     <h3 style="font-size:11px">Top 10 expenses</h3>
     ${tbl(['Description', 'Date', 'Type', 'Amount'], top10)}
     <h3>4. Operations</h3>
+    ${mcJobs + mcMnt ? `<h3 style="font-size:11px">Vehicles serviced by type</h3>${fix(tbl(['Vehicle type', 'Vehicles', 'Repairs', 'Maintenance', 'Transport jobs', 'Other dept jobs', 'Parts (pcs)', 'Parts cost'], mcTypes.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${n(v.nveh)}</td><td class="n">${n(v.jobs)}</td><td class="n">${v.mnt ? n(v.mnt) : '-'}</td><td class="n">${v.tj ? n(v.tj) : '-'}</td><td class="n">${v.oj ? n(v.oj) : '-'}</td><td class="n">${v.qty ? n(v.qty) : '-'}</td><td class="n">${v.cost ? n(v.cost) : '-'}</td></tr>`),
+      `<tfoot><tr><td>Total</td><td class="n">${n(MC.own.t.nveh + MC.own.o.nveh)}</td><td class="n">${n(mcJobs)}</td><td class="n">${n(mcMnt)}</td><td class="n">${n(MC.own.t.jobs + MC.own.t.mnt)}</td><td class="n">${n(MC.own.o.jobs + MC.own.o.mnt)}</td><td class="n">${n(mcQty)}</td><td class="n">${n(mcCost)}</td></tr></tfoot>`)).replace(/<th class="">(Vehicles|Repairs|Maintenance|Transport jobs|Other dept jobs|Parts \(pcs\)|Parts cost)<\/th>/g, '<th class="n">$1</th>')}
+    <table class="mr-2"><tr><td><h3 style="font-size:11px">Transport fleet vs other departments</h3>${fix(tbl(['Owner', 'Vehicles', 'Jobs', 'Parts (pcs)', 'Parts cost', 'Service fee'], [['Transport own fleet', MC.own.t, 0], ['Other departments', MC.own.o, MC.fee]].map(([k, v, f]) => `<tr><td>${k}</td><td class="n">${n(v.nveh)}</td><td class="n">${n(v.jobs + v.mnt)}</td><td class="n">${n(v.qty)}</td><td class="n">${n(v.cost)}</td><td class="n">${f ? n(f) : '-'}</td></tr>`))).replace(/<th class="">(Vehicles|Jobs|Parts \(pcs\)|Parts cost|Service fee)<\/th>/g, '<th class="n">$1</th>')}</td>
+      <td><h3 style="font-size:11px">Jobs by department (top 10)</h3>${fix(tbl(['Department', 'Jobs', 'Parts cost', 'Service fee'], Object.entries(MC.depts).sort((a, b) => b[1].jobs - a[1].jobs).slice(0, 10).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${n(v.jobs)}</td><td class="n">${v.cost ? n(v.cost) : '-'}</td><td class="n">${v.fee ? n(v.fee) : '-'}</td></tr>`))).replace(/<th class="">(Jobs|Parts cost|Service fee)<\/th>/g, '<th class="n">$1</th>')}</td></tr></table>
+    <table class="mr-2"><tr><td><h3 style="font-size:11px">Jobs and spare parts per month</h3>${fix(tbl(['Month', 'Repairs', 'Maintenance', 'Parts (pcs)', 'Parts cost'], mcMonths.map(m => { const o = MC.months[m]; return `<tr><td>${esc(BULAN_EN[Number(m.slice(5, 7)) - 1])} ${m.slice(0, 4)}</td><td class="n">${n(o.jobs)}</td><td class="n">${o.mnt ? n(o.mnt) : '-'}</td><td class="n">${o.qty ? n(o.qty) : '-'}</td><td class="n">${o.cost ? n(o.cost) : '-'}</td></tr>`; }),
+        `<tfoot><tr><td>Total</td><td class="n">${n(mcJobs)}</td><td class="n">${n(mcMnt)}</td><td class="n">${n(mcQty)}</td><td class="n">${n(mcCost)}</td></tr></tfoot>`)).replace(/<th class="">(Repairs|Maintenance|Parts \(pcs\)|Parts cost)<\/th>/g, '<th class="n">$1</th>')}</td>
+      <td><h3 style="font-size:11px">Top spare parts used (by value)</h3>${fix(tbl(['Spare part', 'Qty', 'Value'], MC.parts.map(p => `<tr><td>${esc(p.n.length > 48 ? p.n.slice(0, 46) + '…' : p.n)}</td><td class="n">${n(p.q)}</td><td class="n">${p.c ? n(p.c) : '-'}</td></tr>`))).replace(/<th class="">(Qty|Value)<\/th>/g, '<th class="n">$1</th>')}</td></tr></table>
+    <div class="mr-note">Source: Mechanic Apps (Daily Activity = repairs, Maintenance_Header = scheduled maintenance, Vehicles). Transport own fleet = jobs for Transport, Internal Transport, VSP, Work Order and Last Mile; other departments are charged a service fee. Spare part value = qty used × price in the Mechanic Apps part list${MC.noPrice ? `; ${n(MC.noPrice)} pcs have no price yet and are not valued` : ''}. Activity imported from before April 2026 has no spare part detail.</div>` : d.mech && d.mech.error ? `<div class="mr-note">Mechanic Apps data could not be read: ${esc(d.mech.error)}</div>` : ''}
     ${dlv || expN ? `<h3 style="font-size:11px">Deliveries per month</h3>${fix(tbl(['Month', 'Delivered', 'On time', 'Late', 'On-time %', 'Rejected', 'Expedition', 'Prev delivered'], lmMonths.map(m => {
       const o = LM.months[m] || { d: 0, on: 0, late: 0, rej: 0 };
       const dt = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 - (isQ ? 3 : 12), 1), pm = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
@@ -8292,7 +8312,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '31 Des 2026 · data delivery di laporan Last Mile';
+const APP_VER = '31 Des 2026 · kendaraan & sparepart di laporan Mechanic';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
