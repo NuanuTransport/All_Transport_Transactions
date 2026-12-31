@@ -3582,6 +3582,8 @@ function qrBody(o) {
     pts.push(`Mechanic work: ${n(mcJobs)} repairs and ${n(mcMnt)} scheduled maintenances; Transport own fleet ${n(MC.own.t.jobs + MC.own.t.mnt)} jobs on ${n(MC.own.t.nveh)} vehicles, other departments ${n(MC.own.o.jobs + MC.own.o.mnt)} jobs on ${n(MC.own.o.nveh)} vehicles.`);
     pts.push(`Spare parts used: ${n(mcQty)} pcs worth IDR ${n(mcCost)} (Transport fleet IDR ${n(MC.own.t.cost)}, other departments IDR ${n(MC.own.o.cost)})${top ? `; highest spend on ${esc(top[0])} (${share(top[1].cost, mcCost)})` : ''}.`);
     if (MC.fee) pts.push(`Mechanic service fees charged to other departments: IDR ${n(MC.fee)}.`);
+    const cE = (d.cootyExp || []).reduce((a, r) => a + r.nominal, 0), cJ = (MC.cooty || []).length;
+    if (cJ || cE) pts.push(`Cooty: ${n(cJ)} mechanic jobs; purchases and repairs for cooty IDR ${n(cE + (MC.cooty || []).reduce((a, r) => a + r.cost, 0))}${(MC.cooty || []).some(r => r.fee) ? `, service fee charged IDR ${n(MC.cooty.reduce((a, r) => a + r.fee, 0))}` : ''}.`);
   }
   // Last Mile: delivery, ketepatan waktu (SLA) dan paket ekspedisi
   const LM = d.lastMile && !d.lastMile.error ? d.lastMile : null;
@@ -3679,6 +3681,16 @@ function qrBody(o) {
     <table class="mr-2"><tr><td><h3 style="font-size:11px">Jobs and spare parts per month</h3>${fix(tbl(['Month', 'Repairs', 'Maintenance', 'Parts (pcs)', 'Parts cost'], mcMonths.map(m => { const o = MC.months[m]; return `<tr><td>${esc(BULAN_EN[Number(m.slice(5, 7)) - 1])} ${m.slice(0, 4)}</td><td class="n">${n(o.jobs)}</td><td class="n">${o.mnt ? n(o.mnt) : '-'}</td><td class="n">${o.qty ? n(o.qty) : '-'}</td><td class="n">${o.cost ? n(o.cost) : '-'}</td></tr>`; }),
         `<tfoot><tr><td>Total</td><td class="n">${n(mcJobs)}</td><td class="n">${n(mcMnt)}</td><td class="n">${n(mcQty)}</td><td class="n">${n(mcCost)}</td></tr></tfoot>`)).replace(/<th class="">(Repairs|Maintenance|Parts \(pcs\)|Parts cost)<\/th>/g, '<th class="n">$1</th>')}</td>
       <td><h3 style="font-size:11px">Top spare parts used (by value)</h3>${fix(tbl(['Spare part', 'Qty', 'Value'], MC.parts.map(p => `<tr><td>${esc(p.n.length > 48 ? p.n.slice(0, 46) + '…' : p.n)}</td><td class="n">${n(p.q)}</td><td class="n">${p.c ? n(p.c) : '-'}</td></tr>`))).replace(/<th class="">(Qty|Value)<\/th>/g, '<th class="n">$1</th>')}</td></tr></table>
+    ${(MC.cooty || []).length || (d.cootyExp || []).length ? (() => {
+      const CJ = MC.cooty || [], CE = d.cootyExp || [], cPart = CJ.reduce((a, r) => a + r.cost, 0), cExp = CE.reduce((a, r) => a + r.nominal, 0), cFee = CJ.reduce((a, r) => a + r.fee, 0);
+      const dmy = id => { const m = String(id).match(/-(20\d{2})(\d{2})(\d{2})-/); return m ? Number(m[3]) + ' ' + BULAN_EN[Number(m[2]) - 1].slice(0, 3) + ' ' + m[1] : ''; };
+      return `<h3 style="font-size:11px">Cooty: repairs and cost</h3>
+      <table class="mr-2"><tr><td style="width:50%">${fix(tbl(['Date', 'Unit', 'Department', 'Work', 'Fee'], CJ.map(r => `<tr><td style="white-space:nowrap">${esc(dmy(r.id))}</td><td>${esc(r.unit || '-')}</td><td>${esc(r.dept)}</td><td>${esc(r.job)}</td><td class="n">${r.fee ? n(r.fee) : '-'}</td></tr>`),
+        `<tfoot><tr><td colspan="4">${n(CJ.length)} jobs${cPart ? ` · spare parts used IDR ${n(cPart)}` : ''}</td><td class="n">${n(cFee)}</td></tr></tfoot>`)).replace('<th class="">Fee</th>', '<th class="n">Fee</th>')}</td>
+      <td>${fix(tbl(['Date', 'Purchase / repair cost', 'Amount'], CE.map(r => `<tr><td style="white-space:nowrap">${esc(tglEN(r.tgl))}</td><td>${esc(r.ket)}${r.ref ? `<div class="mr-l" style="text-transform:none">${esc(r.ref)}${r.pihak ? ' · ' + esc(r.pihak) : ''}</div>` : ''}</td><td class="n">${n(r.nominal)}</td></tr>`),
+        `<tfoot><tr><td colspan="2">Total cooty cost</td><td class="n">${n(cExp + cPart)}</td></tr></tfoot>`)).replace('<th class="">Amount</th>', '<th class="n">Amount</th>')}</td></tr></table>
+      <div class="mr-note">Cooty cost = purchases and paid repairs whose description mentions cooty (any division), plus spare parts recorded on cooty jobs in Mechanic Apps.</div>`;
+    })() : ''}
     <div class="mr-note">Source: Mechanic Apps (Daily Activity = repairs, Maintenance_Header = scheduled maintenance, Vehicles). Transport own fleet = jobs for Transport, Internal Transport, VSP, Work Order and Last Mile; other departments are charged a service fee. Spare part value = qty used × price in the Mechanic Apps part list${MC.noPrice ? `; ${n(MC.noPrice)} pcs have no price yet and are not valued` : ''}. Activity imported from before April 2026 has no spare part detail.</div>` : d.mech && d.mech.error ? `<div class="mr-note">Mechanic Apps data could not be read: ${esc(d.mech.error)}</div>` : ''}
     ${dlv || expN ? `<h3 style="font-size:11px">Deliveries per month</h3>${fix(tbl(['Month', 'Delivered', 'On time', 'Late', 'On-time %', 'Rejected', 'Expedition', 'Prev delivered'], lmMonths.map(m => {
       const o = LM.months[m] || { d: 0, on: 0, late: 0, rej: 0 };
@@ -8312,7 +8324,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '31 Des 2026 · kendaraan & sparepart di laporan Mechanic';
+const APP_VER = '31 Des 2026 · biaya perbaikan cooty';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
