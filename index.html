@@ -390,11 +390,61 @@ details.tbl>summary{cursor:pointer;font-size:12px;color:var(--pri);font-weight:6
   #print-area .mj-tbl .num{text-align:right;white-space:nowrap}
   #print-area .mj-sum{margin-top:4px}
   #print-area .mj-tbl tr.mj-total td{font-weight:700;border-top:1.5px solid #000;border-bottom:1px solid #ddd}
-  #print-area .dj-sign{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:22px;text-align:center;break-inside:avoid;page-break-inside:avoid;font-size:10px}
-  #print-area .dj-cap{color:#666}
-  #print-area .dj-t{min-height:24px;font-size:9.5px}
-  #print-area .dj-sig{height:48px;display:flex;align-items:center;justify-content:center}
-  #print-area .dj-sig svg{max-height:46px;max-width:100%;width:auto}
+  #print-area .jc2{font-family:Arial,Helvetica,sans-serif;color:#1b1b1b;font-size:10.5px}
+  #print-area .jc2 table{border-collapse:collapse;width:100%}
+  #print-area .jc2 td,#print-area .jc2 th{border:0;background:none;color:#1b1b1b}
+  #print-area .jc2-head{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:start;padding-bottom:10px;border-bottom:3px solid #1e5246}
+  #print-area .jc2-co{font-size:9.5px;line-height:1.5;color:#444}
+  #print-area .jc2-co .doc-logo{height:26px;margin:0 0 6px}
+  #print-area .jc2-co b{color:#1b1b1b}
+  #print-area .jc2-doc{text-align:right}
+  #print-area .jc2-title{font-size:20px;font-weight:700;letter-spacing:3px;color:#1e5246;line-height:1.1}
+  #print-area .jc2-stitle{font-size:10px;color:#666;letter-spacing:.5px;margin:2px 0 6px}
+  #print-area .jc2-meta{width:auto!important;margin-left:auto}
+  #print-area .jc2-meta td{padding:1px 0 1px 12px;font-size:10px;text-align:left;white-space:nowrap}
+  #print-area .jc2-meta td:first-child{color:#777}
+  #print-area .jc2-meta td:last-child{font-weight:700}
+  #print-area .jc2-info{display:grid;grid-template-columns:1.3fr .8fr 1.3fr 1fr;border:1px solid #cfd8d4;margin:12px 0 4px}
+  #print-area .jc2-info div{padding:6px 9px;border-right:1px solid #cfd8d4}
+  #print-area .jc2-info div:last-child{border-right:0}
+  #print-area .jc2-info span{display:block;font-size:8.5px;color:#6b7b75;text-transform:uppercase;letter-spacing:.6px;margin-bottom:2px}
+  #print-area .jc2-info b{font-size:11px}
+  #print-area .jc2-h{font-size:9px;font-weight:700;color:#1e5246;text-transform:uppercase;letter-spacing:1px;margin:14px 0 5px}
+  #print-area .jc2-tbl th{background:#1e5246;color:#fff!important;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;padding:5px 7px;text-align:left}
+  #print-area .jc2-tbl td{padding:4px 7px;border-bottom:1px solid #e3e8e6;font-size:10px;vertical-align:top}
+  #print-area .jc2-tbl tbody tr:nth-child(even) td{background:#f6f8f7}
+  #print-area .jc2-tbl tr{break-inside:avoid;page-break-inside:avoid}
+  #print-area .jc2-tbl .c{text-align:center}
+  #print-area .jc2-tbl .r{text-align:right;white-space:nowrap}
+  #print-area .jc2-tbl .nw{white-space:nowrap}
+  #print-area .jc2-tbl tr.adj td{font-style:italic;color:#666}
+  #print-area .jc2-tbl tfoot td{font-weight:700;background:#e8efec;border-top:1.5px solid #1e5246;border-bottom:0;padding:5px 7px}
+  #print-area .jc2-sum td{padding:6px 7px}
+  #print-area .jc2-sub{font-size:9px;color:#666}
+  #print-area .jc2-total{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:6px;align-items:stretch}
+  #print-area .jc2-words{border:1px solid #cfd8d4;padding:6px 9px;font-size:10px}
+  #print-area .jc2-words span,#print-area .jc2-grand span{display:block;font-size:8.5px;text-transform:uppercase;letter-spacing:.6px;margin-bottom:2px}
+  #print-area .jc2-words span{color:#6b7b75}
+  #print-area .jc2-grand{background:#1e5246;color:#fff;padding:6px 14px;text-align:right;min-width:190px}
+  #print-area .jc2-grand span{color:#cfe3db}
+  #print-area .jc2-grand b{font-size:15px;color:#fff}
+  #print-area .jc2-sec{margin-bottom:10px}
+  #print-area .jc2-sec-h{font-size:10.5px;font-weight:700;margin:0 0 4px;display:flex;align-items:center;gap:7px}
+  #print-area .jc2-sec-l{display:inline-flex;width:17px;height:17px;align-items:center;justify-content:center;background:#1e5246;color:#fff;font-size:9.5px}
+  #print-area .jc2-note{margin-top:10px;border-left:3px solid #1e5246;background:#f6f8f7;padding:6px 9px;font-size:9.5px;color:#333;line-height:1.45}
+  #print-area .jc2-sign{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:16px;break-inside:avoid;page-break-inside:avoid}
+  #print-area .jc2-sg{border:1px solid #cfd8d4;padding:6px 6px 7px;text-align:center}
+  #print-area .jc2-sg-cap{font-size:8.5px;text-transform:uppercase;letter-spacing:.6px;color:#6b7b75}
+  #print-area .jc2-sg-sig{height:52px;display:flex;align-items:center;justify-content:center}
+  #print-area .jc2-sg-sig svg{max-height:48px;max-width:100%;width:auto}
+  #print-area .jc2-sg-name{font-weight:700;font-size:9.5px;border-top:1px solid #1b1b1b;padding-top:3px;line-height:1.25}
+  #print-area .jc2-sg-title{font-size:8.5px;color:#666;line-height:1.25;margin-top:1px}
+  #print-area .jc2-mech tr.wo td{font-weight:700;background:#fff!important;border-top:1px solid #cfd8d4}
+  #print-area .jc2-mech tr.it td{background:#fff!important;color:#444;font-size:9.5px;padding-top:2px;padding-bottom:2px;border-bottom:1px dotted #e3e8e6}
+  #print-area .jc2-mech tr.it td:nth-child(3){padding-left:16px}
+  #print-area .jc2-tag{display:inline-block;min-width:54px;font-size:8px;text-transform:uppercase;letter-spacing:.4px;color:#1e5246;margin-right:6px}
+  #print-area .jc2-tbl tfoot tr.br td{background:#f6f8f7;border-top:0;font-weight:400;padding:3px 7px}
+  #print-area .jc2-foot{display:flex;justify-content:space-between;margin-top:12px;padding-top:5px;border-top:1px solid #cfd8d4;font-size:8.5px;color:#888}
   #print-area .mj-sign{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;margin-top:22px;text-align:center;break-inside:avoid;page-break-inside:avoid}
   #print-area .mj-line{border-top:1px solid #000;padding-top:3px;font-weight:600}
   #print-area .mj-photo-page{break-before:page;page-break-before:always;padding-top:16px}
@@ -8451,7 +8501,7 @@ function langBtns() {
 
 // ---------- MENU SAMPING, DASHBOARD & PENGINGAT ----------
 document.body.classList.add('has-sb');
-const APP_VER = '2 Jan 2027 · JC bulanan per departemen';
+const APP_VER = '2 Jan 2027 · JC bulanan dept: nama sparepart';
 if ($('sb-ver')) $('sb-ver').textContent = 'Versi ' + APP_VER;
 setTimeout(() => { langBtns(); if (LANG === 'en') i18nStart(); }, 0);
 function toggleNav(on) {
@@ -11723,7 +11773,7 @@ async function printRentJC(all) {
 // ---------- JOB COMPLETION BULANAN PER DEPARTEMEN ----------
 // Satu JC per departemen per bulan berisi semua layanan Transport (sewa, WO bus & buggy, taxi, mekanik).
 // Nama departemen yang berbeda di tiap sumber disamakan otomatis (JM_ALIAS_BASE) + daftar penyamaan dari admin (server).
-let JM = { ym: '', trx: null, alias: null, sel: new Set(), groups: [] };
+let JM = { ym: '', trx: null, alias: null, sel: new Set(), groups: [], mech: {} };
 const JM_ALIAS_BASE = {
   'OSHOM BALI GROUP': 'Oshom', 'OSHOM': 'Oshom',
   'EXPERIENCE': 'Nuanu Experience', 'NUANU EXPERIANCE': 'Nuanu Experience', 'NUANU EXPERIENCE': 'Nuanu Experience',
@@ -11816,7 +11866,7 @@ async function jmLoad() {
     JM.ym = ym; JM.alias = (al && al.alias) || {};
     JM.trx = {};
     (trx.rows || []).forEach(t => { if (t.id) (JM.trx[t.id] = JM.trx[t.id] || []).push(t); });
-    JM.sel = new Set();
+    JM.sel = new Set(); JM.mech = {};
     jmBuild(); jmRender();
   } catch (e) { $('jm-info').textContent = 'Gagal memuat: ' + e.message; }
 }
@@ -11872,70 +11922,123 @@ function jmLines(r) {
   const kind = jmKind(r), nom = Number(r.Nominal || 0), out = [];
   let det = null;
   try { det = typeof r.Rincian === 'string' ? JSON.parse(r.Rincian || 'null') : r.Rincian; } catch (e) { det = null; }
-  const tgl = t => t ? fmtTgl(String(t).slice(0, 10)) : '';
+  const tgl = t => t ? jmDateEn(String(t).slice(0, 10), false) : '';
   if (kind === 'RENT' && det && Array.isArray(det.items) && det.items.length) {
     det.items.forEach(it => out.push({ d: '', k: String(it.Uraian || it.Kategori || '').replace(/\s*\((cost|cash) transfer\)\s*/ig, ' ').trim(), q: Number(it.Qty) || 1, n: Number(it.Total) || 0 }));
+  } else if (kind === 'MECH' && (JM.mech[r.Income_ID] || []).length) {
+    // Rincian per WO dari Mechanic Apps: jasa servis (daftar harga) + sparepart
+    JM.mech[r.Income_ID].forEach(w => {
+      out.push({ d: tgl(w.Tanggal), k: [w.Id, w.Kendaraan, w.Pekerjaan].filter(Boolean).join(' · '), q: 1, n: Number(w.Total) || 0, wo: true });
+      (w.FeeLines || []).forEach(f => out.push({ sub: 'Service', k: f.name, q: Number(f.qty) || 1, p: Number(f.price) || 0, n: Number(f.total) || 0 }));
+      if (!(w.FeeLines || []).length && Number(w.Fee) > 0) out.push({ sub: 'Service', k: 'Service fee', q: 1, p: Number(w.Fee), n: Number(w.Fee) });
+      const pl = (w.Parts || []).filter(x => Number(x.total) > 0 || Number(x.qty) > 0);
+      pl.forEach(x => out.push({ sub: 'Spare part', k: [x.name, x.id && x.id !== x.name ? '(' + x.id + ')' : '', x.cond ? '· ' + x.cond : ''].filter(Boolean).join(' '), q: Number(x.qty) || 1, p: Number(x.price) || 0, n: Number(x.total) || 0 }));
+      const ps = pl.reduce((a, x) => a + (Number(x.total) || 0), 0);
+      if (Number(w.PartsTotal) > 0 && Math.round(ps) !== Math.round(Number(w.PartsTotal))) out.push({ sub: 'Spare part', k: pl.length ? 'Spare parts (price adjustment)' : 'Spare parts', q: pl.length ? 0 : 1, p: 0, n: Number(w.PartsTotal) - ps });
+    });
+    const s = out.filter(x => x.wo).reduce((a, x) => a + x.n, 0);
+    if (Math.round(s) !== Math.round(nom)) out.push({ d: '', k: 'Adjustment to billed amount' + (r.Catatan_Nominal ? ' (' + r.Catatan_Nominal + ')' : ''), q: 0, n: nom - s, adj: true, wo: true });
+    return out;
   } else if (kind === 'MECH' && det && Array.isArray(det.jobs) && det.jobs.length) {
-    det.jobs.forEach(j => out.push({ d: tgl(j.tgl), k: [j.unit, j.job].filter(Boolean).join(' · ') + (Number(j.parts) ? ` (service ${rp(j.fee)} + parts ${rp(j.parts)})` : ''), q: 1, n: Number(j.total) || 0 }));
+    det.jobs.forEach(j => {
+      out.push({ d: tgl(j.tgl), k: [j.wo, j.unit, j.job].filter(Boolean).join(' · '), q: 1, n: Number(j.total) || 0, wo: true });
+      if (Number(j.fee) > 0) out.push({ sub: 'Service', k: 'Service fee', q: 1, p: Number(j.fee), n: Number(j.fee) });
+      if (Number(j.free) > 0) out.push({ sub: 'Service', k: 'Service fee (free of charge)', q: 1, p: 0, n: 0 });
+      const sp = Array.isArray(j.sp) ? j.sp : [], st = sp.reduce((a, x) => a + (Number(x.t) || 0), 0);
+      sp.forEach(x => out.push({ sub: 'Spare part', k: [x.n || x.id, x.id && x.id !== x.n ? '(' + x.id + ')' : '', x.c ? '· ' + x.c : ''].filter(Boolean).join(' '), q: Number(x.q) || 1, p: Number(x.p) || 0, n: Number(x.t) || 0 }));
+      if (Number(j.parts) > 0 && Math.round(st) !== Math.round(Number(j.parts))) out.push({ sub: 'Spare part', k: sp.length ? 'Spare parts (price adjustment)' : 'Spare parts', q: sp.length ? 0 : 1, p: sp.length ? 0 : Number(j.parts) - st, n: Number(j.parts) - st });
+    });
+    const s = out.filter(x => x.wo).reduce((a, x) => a + x.n, 0);
+    if (Math.round(s) !== Math.round(nom)) out.push({ d: '', k: 'Adjustment to billed amount' + (r.Catatan_Nominal ? ' (' + r.Catatan_Nominal + ')' : ''), q: 0, n: nom - s, adj: true, wo: true });
+    return out;
   } else if ((kind === 'TAXI' || kind === 'OTHER') && (JM.trx[r.Income_ID] || []).length) {
     JM.trx[r.Income_ID].slice().sort((a, b) => a.t.localeCompare(b.t)).forEach(t => out.push({ d: tgl(t.t), k: String(t.ket || '').replace(/\s*·\s*PART TIME\s*$/i, ''), q: 1, n: Number(t.n) || 0 }));
   } else {
     // keterangan WO diawali tanggal ("17 Des 2026 · WO-..."): tanggal dipindah ke kolom Date
-    const ket = String(r.Keterangan || r.Sumber || '').replace(/^\s*\d{1,2}\s+\w{3,9}\s+\d{4}\s*·\s*/, '');
-    out.push({ d: tgl(r.Tgl_Trx || r.Tanggal), k: ket, q: kind === 'TAXI' ? (Number(r.Jumlah_Trx) || 1) : 1, n: nom });
+    const raw = String(r.Keterangan || r.Sumber || ''), dm = raw.match(/^\s*(\d{1,2})\s+(\w{3})\w*\s+(\d{4})\s*·\s*/);
+    const MI = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, des: 12, dec: 12 };
+    const dKet = dm && MI[dm[2].toLowerCase()] ? `${dm[3]}-${String(MI[dm[2].toLowerCase()]).padStart(2, '0')}-${dm[1].padStart(2, '0')}` : '';
+    const ket = dm ? raw.slice(dm[0].length) : raw;
+    out.push({ d: tgl(dKet || r.Tgl_Trx || r.Tanggal), k: ket, q: kind === 'TAXI' ? (Number(r.Jumlah_Trx) || 1) : 1, n: nom });
   }
   const s = out.reduce((a, x) => a + x.n, 0);
   if (Math.round(s) !== Math.round(nom)) out.push({ d: '', k: 'Adjustment to billed amount' + (r.Catatan_Nominal ? ' (' + r.Catatan_Nominal + ')' : ''), q: 0, n: nom - s, adj: true });
   return out;
 }
 
+const JM_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const jmDateEn = (ymd, yr) => { const m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${Number(m[3])} ${JM_MON[Number(m[2]) - 1]}${yr === false ? '' : ' ' + m[1]}` : String(ymd || ''); };
 function jmSign() {
   const prep = USER && USER.nama ? USER.nama : INV_PREP_NAME;
-  const prepTitle = USER && USER.peran === 'Head' ? INV_HEAD_TITLE : 'Transport Administrator';
-  const prepSig = String(prep).trim().toLowerCase() === INV_PREP_NAME.toLowerCase() ? TTD_ADMIN_SVG : (String(prep).trim().toLowerCase() === INV_HEAD_NAME.toLowerCase() ? TTD_HEAD_SVG : '');
-  const box = (cap, title, sig, name) => `<div><div class="dj-cap">${cap}</div><div class="dj-t">${esc(title)}</div><div class="dj-sig">${sig}</div><div class="mj-line">${esc(name)}</div></div>`;
-  return `<div class="dj-sign">
-    ${box('Prepared by', prepTitle, prepSig, prep)}
-    ${box('Checked by', JC_SUP.internal.title, JC_SUP.internal.svg(), JC_SUP.internal.name)}
-    ${box('Checked by', JC_SUP.external.title, JC_SUP.external.svg(), JC_SUP.external.name)}
-    ${box('Approved by', INV_HEAD_TITLE, TTD_HEAD_SVG, INV_HEAD_NAME)}
-    ${box('Acknowledged by', 'Department PIC', '', '\u00a0')}
+  const low = String(prep).trim().toLowerCase();
+  const prepTitle = USER && USER.peran === 'Head' ? INV_HEAD_TITLE : INV_PREP_TITLE;
+  const prepSig = low === INV_PREP_NAME.toLowerCase() ? TTD_ADMIN_SVG : (low === INV_HEAD_NAME.toLowerCase() ? TTD_HEAD_SVG : '');
+  const box = (cap, sig, name, title) => `<div class="jc2-sg"><div class="jc2-sg-cap">${cap}</div><div class="jc2-sg-sig">${sig}</div><div class="jc2-sg-name">${esc(name)}</div><div class="jc2-sg-title">${esc(title)}</div></div>`;
+  return `<div class="jc2-sign">
+    ${box('Prepared by', prepSig, prep, prepTitle)}
+    ${box('Checked by', JC_SUP.internal.svg(), JC_SUP.internal.name, JC_SUP.internal.title)}
+    ${box('Checked by', JC_SUP.external.svg(), JC_SUP.external.name, JC_SUP.external.title)}
+    ${box('Approved by', TTD_HEAD_SVG, INV_HEAD_NAME, INV_HEAD_TITLE)}
+    ${box('Acknowledged by', '', 'Name:', 'Department PIC · Date:')}
   </div>`;
 }
+const jmRentCount = r => { let d = null; try { d = JSON.parse(r.Rincian || 'null'); } catch (e) {} return d && d.items ? d.items.reduce((b, it) => b + (Number(it.Qty) || 1), 0) : 1; };
+const jmJobCount = r => { if ((JM.mech[r.Income_ID] || []).length) return JM.mech[r.Income_ID].length; let d = null; try { d = JSON.parse(r.Rincian || 'null'); } catch (e) {} return d && d.jobs ? d.jobs.length : 1; };
 function jmDoc(g, no) {
   const per = fmtPeriodeEn(JM.ym);
   const last = new Date(Number(JM.ym.slice(0, 4)), Number(JM.ym.slice(5, 7)), 0).getDate();
   const periodTxt = `1 – ${last} ${per}`;
   const secs = JM_ORDER.map(k => ({ k, rows: g.rows.filter(r => jmKind(r) === k) })).filter(s => s.rows.length);
-  const cnt = s => {
-    if (s.k === 'RENT') return s.rows.reduce((a, r) => { let d = null; try { d = JSON.parse(r.Rincian || 'null'); } catch (e) {} return a + (d && d.items ? d.items.reduce((b, it) => b + (Number(it.Qty) || 1), 0) : 1); }, 0);
-    if (s.k === 'TAXI') return s.rows.reduce((a, r) => a + ((JM.trx[r.Income_ID] || []).length || Number(r.Jumlah_Trx) || 1), 0);
-    if (s.k === 'MECH') return s.rows.reduce((a, r) => { let d = null; try { d = JSON.parse(r.Rincian || 'null'); } catch (e) {} return a + (d && d.jobs ? d.jobs.length : 1); }, 0);
-    return s.rows.length;
-  };
+  const cnt = s => s.k === 'RENT' ? s.rows.reduce((a, r) => a + jmRentCount(r), 0)
+    : s.k === 'TAXI' ? s.rows.reduce((a, r) => a + ((JM.trx[r.Income_ID] || []).length || Number(r.Jumlah_Trx) || 1), 0)
+    : s.k === 'MECH' ? s.rows.reduce((a, r) => a + jmJobCount(r), 0) : s.rows.length;
   const so = [...new Set(g.rows.map(r => String(r.No_SO || '').trim()).filter(x => x && okSO(x)))];
-  const summary = secs.map(s => { const t = s.rows.reduce((a, r) => a + Number(r.Nominal || 0), 0); const n = cnt(s); return `<tr><td>${esc(JM_SEC[s.k].t)}</td><td class="num">${n} ${esc(JM_SEC[s.k].u)}${n > 1 ? 's' : ''}</td><td class="num">${rp(t)}</td></tr>`; }).join('');
+  const divs = [...new Set(secs.map(s => jmDiv(s.k)))].join(', ');
+  const num = v => rp(v).replace(/^Rp\s*/, '');
+  const summary = secs.map((s, i) => {
+    const t = s.rows.reduce((a, r) => a + Number(r.Nominal || 0), 0), n = cnt(s), [dv, sv] = JM_SEC[s.k].t.split(' · ');
+    return `<tr><td class="c">${String.fromCharCode(65 + i)}</td><td><b>${esc(dv)}</b><div class="jc2-sub">${esc(sv || '')}</div></td><td class="c">${n} ${esc(JM_SEC[s.k].u)}${n > 1 ? 's' : ''}</td><td class="r">${num(t)}</td></tr>`;
+  }).join('');
   const detail = secs.map((s, i) => {
     let lines = []; s.rows.slice().sort((a, b) => String(a.Tgl_Trx || a.Tanggal).localeCompare(String(b.Tgl_Trx || b.Tanggal))).forEach(r => lines = lines.concat(jmLines(r)));
     const t = s.rows.reduce((a, r) => a + Number(r.Nominal || 0), 0);
-    return `<div class="mj-h">${String.fromCharCode(65 + i)}. ${esc(JM_SEC[s.k].t)}</div>
-      <table class="mj-tbl"><tr><th style="width:30px">No</th><th style="width:80px">Date</th><th>Description</th><th class="num" style="width:110px">Amount (IDR)</th></tr>
-      ${lines.map((x, j) => `<tr><td>${x.adj ? '' : j + 1}</td><td class="nw">${esc(x.d)}</td><td>${x.adj ? '<i>' + esc(x.k) + '</i>' : esc(x.k)}</td><td class="num">${rp(x.n)}</td></tr>`).join('')}
-      <tr class="mj-total"><td></td><td></td><td>Subtotal</td><td class="num">${rp(t)}</td></tr></table>`;
+    let no = 0;
+    if (s.k === 'MECH') {
+      const fee = lines.filter(x => x.sub === 'Service').reduce((a, x) => a + x.n, 0), parts = lines.filter(x => x.sub === 'Spare part').reduce((a, x) => a + x.n, 0);
+      return `<div class="jc2-sec"><div class="jc2-sec-h"><span class="jc2-sec-l">${String.fromCharCode(65 + i)}</span>${esc(JM_SEC[s.k].t)}</div>
+      <table class="jc2-tbl jc2-mech"><thead><tr><th class="c" style="width:6%">No.</th><th style="width:10%">Date</th><th>Work order · unit · job / item</th><th class="c" style="width:7%">Qty</th><th class="r" style="width:13%">Unit price</th><th class="r" style="width:14%">Amount (IDR)</th></tr></thead><tbody>
+      ${lines.map(x => x.sub
+        ? `<tr class="it"><td></td><td></td><td><span class="jc2-tag">${esc(x.sub)}</span>${esc(x.k)}</td><td class="c">${x.q ? esc(String(x.q).replace('.', ',')) : ''}</td><td class="r">${x.p ? num(x.p) : (x.q ? '0' : '')}</td><td class="r">${num(x.n)}</td></tr>`
+        : `<tr class="${x.adj ? 'adj' : 'wo'}"><td class="c">${x.adj ? '' : ++no}</td><td class="nw">${esc(x.d || '')}</td><td colspan="3">${esc(x.k)}</td><td class="r">${num(x.n)}</td></tr>`).join('')}
+      </tbody><tfoot>${fee || parts ? `<tr class="br"><td colspan="5" class="r">Service fee</td><td class="r">${num(fee)}</td></tr><tr class="br"><td colspan="5" class="r">Spare parts</td><td class="r">${num(parts)}</td></tr>` : ''}<tr><td colspan="5" class="r">Subtotal ${esc(String.fromCharCode(65 + i))}</td><td class="r">${num(t)}</td></tr></tfoot></table></div>`;
+    }
+    return `<div class="jc2-sec"><div class="jc2-sec-h"><span class="jc2-sec-l">${String.fromCharCode(65 + i)}</span>${esc(JM_SEC[s.k].t)}</div>
+      <table class="jc2-tbl"><thead><tr><th class="c" style="width:7%">No.</th><th style="width:14%">Date</th><th>Description</th><th class="r" style="width:17%">Amount (IDR)</th></tr></thead><tbody>
+      ${lines.map(x => `<tr${x.adj ? ' class="adj"' : ''}><td class="c">${x.adj ? '' : ++no}</td><td class="nw">${esc(x.d)}</td><td>${esc(x.k)}</td><td class="r">${num(x.n)}</td></tr>`).join('')}
+      </tbody><tfoot><tr><td colspan="3" class="r">Subtotal ${esc(String.fromCharCode(65 + i))}</td><td class="r">${num(t)}</td></tr></tfoot></table></div>`;
   }).join('');
-  return `<div class="mj">
-    <div class="mj-head"><div>${logoTag()}<div class="mj-title">Job Completion — Monthly Service Summary</div><div class="mj-sub">Transport Department · Shuttle Bus, Guest Mobility &amp; Mechanic</div></div>
-      <div class="mj-right">No. <b>${esc(no)}</b><br>Date ${esc(fmtTgl(today()))}</div></div>
-    <table class="mj-kv"><tr><td>Department</td><td><b>${esc(g.name)}</b></td><td style="padding-left:30px">Period</td><td>${esc(periodTxt)}</td></tr>
-      <tr><td>Billing type</td><td>${esc(g.grp)}</td><td style="padding-left:30px">${so.length ? 'SO No.' : ''}</td><td>${esc(so.join(', '))}</td></tr></table>
-    <div class="mj-h">Summary</div>
-    <table class="mj-tbl"><tr><th>Division · service</th><th class="num" style="width:90px">Qty</th><th class="num" style="width:130px">Amount (IDR)</th></tr>${summary}
-      <tr class="mj-total"><td>Total (before tax)</td><td></td><td class="num">${rp(g.total)}</td></tr></table>
-    <div class="inv-words" style="margin-top:4px">Amount in words: <i>${esc(amountWords(g.total))}</i></div>
+  return `<div class="jc2">
+    <div class="jc2-head">
+      <div class="jc2-co">${logoTag()}<div><b>PT Wooden Fish Village</b> · Transport Department</div><div>Jl. Pantai Nyanyi, Beraban, Kediri, Tabanan, Bali</div><div>transport.admin@nuanu.com</div></div>
+      <div class="jc2-doc"><div class="jc2-title">JOB COMPLETION</div><div class="jc2-stitle">Monthly Service Summary</div>
+        <table class="jc2-meta"><tr><td>No.</td><td>${esc(no)}</td></tr><tr><td>Date</td><td>${esc(jmDateEn(today()))}</td></tr><tr><td>Period</td><td>${esc(periodTxt)}</td></tr></table></div>
+    </div>
+    <div class="jc2-info">
+      <div><span>Department</span><b>${esc(g.name)}</b></div>
+      <div><span>Billing type</span><b>${esc(g.grp)}</b></div>
+      <div><span>Services used</span><b>${esc(divs)}</b></div>
+      <div><span>SO No.</span><b>${so.length ? esc(so.join(', ')) : '–'}</b></div>
+    </div>
+    <div class="jc2-h">Summary of services</div>
+    <table class="jc2-tbl jc2-sum"><thead><tr><th class="c" style="width:7%">Ref</th><th>Division · service</th><th class="c" style="width:16%">Quantity</th><th class="r" style="width:20%">Amount (IDR)</th></tr></thead>
+      <tbody>${summary}</tbody></table>
+    <div class="jc2-total"><div class="jc2-words"><span>Amount in words</span><i>${esc(amountWords(g.total))}</i></div>
+      <div class="jc2-grand"><span>Total before tax</span><b>IDR ${num(g.total)}</b></div></div>
+    <div class="jc2-h">Service details</div>
     ${detail}
-    <div class="inv-note" style="margin-top:8px">This Job Completion confirms the Transport services used by the department during the period. Amounts are before tax. The official invoice is issued by the Nuanu Finance team.</div>
+    <div class="jc2-note"><b>Statement.</b> We confirm that the Transport services listed above were provided to and used by the department during the period stated. Amounts are before tax. This document is not an invoice; the official invoice is issued by the Nuanu Finance team.</div>
     ${jmSign()}
-    <div class="p-foot">Printed ${esc(printedAt())} · Data source: Transport Finance (vehicle rental, Nuanu Work Order, Nuanu Taxi Service, Nuanu Mechanic)</div>
+    <div class="jc2-foot"><span>${esc(no)} · ${esc(g.name)} · ${esc(per)}</span><span>Printed ${esc(printedAt())} · Transport Finance</span></div>
   </div>`;
 }
 async function jmPrint() {
@@ -11945,6 +12048,15 @@ async function jmPrint() {
   const code = n => String(n).toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, 8) || 'DEPT';
   let nos = list.map(g => `JC/TR/${yymm}/${code(g.name)}`);
   if (list.length === 1) { const n = prompt(`Job Completion ${list[0].name} ${fmtPeriode(JM.ym)}: ${rp(list[0].total)}.\n\nNomor Job Completion:`, nos[0]); if (n === null) return; nos = [n.trim() || nos[0]]; }
+  // Rincian jasa servis & sparepart per WO (Mechanic Apps) untuk tagihan mekanik departemen terpilih
+  const ids = [...new Set(list.flatMap(g => g.rows.filter(r => jmKind(r) === 'MECH').map(r => r.Income_ID)))].filter(id => !JM.mech[id]);
+  if (ids.length) {
+    const b = $('btn-jm'); b.disabled = true; b.textContent = 'Menyiapkan rincian mekanik...';
+    for (let i = 0; i < ids.length; i += 4) {
+      await Promise.all(ids.slice(i, i + 4).map(id => getInvoiceData(id).then(d => { JM.mech[id] = (d && d.rows) || []; }).catch(() => { JM.mech[id] = []; })));
+    }
+    b.disabled = false; jmInfo();
+  }
   $('print-area').innerHTML = list.map((g, i) => `<div${i < list.length - 1 ? ' style="break-after:page;page-break-after:always"' : ''}>${jmDoc(g, nos[i])}</div>`).join('');
   await waitImages();
   setPageSize('A4');
